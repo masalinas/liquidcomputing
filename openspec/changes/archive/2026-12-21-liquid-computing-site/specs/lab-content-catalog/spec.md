@@ -1,0 +1,50 @@
+# Spec Delta
+
+## Purpose
+
+Manages manually curated Liquid Computing lab entries organized by maturity phase (Vapor ideas, Liquid PoCs, Solid products) with validated metadata, repository source links, diagrams, and neutral knowledge-focused presentation.
+
+## ADDED Requirements
+
+### Requirement: Phase-organized curated catalog collections
+The system SHALL organize manually authored lab entries into three distinct maturity collections — **Vapor (Ideas)** at `/ideas`, **Liquid (PoCs)** at `/pocs`, and **Solid (Products)** at `/products` — each rendered in English by default with a listing page and individual detail pages.
+
+#### Scenario: Visitor browses a maturity phase listing
+- **WHEN** a visitor navigates to `/ideas`, `/pocs`, or `/products`
+- **THEN** the system displays only entries belonging to that maturity phase with their title, phase badge, technical topics, technology stack tags, and concise problem-solving summary
+
+#### Scenario: Visitor opens an entry detail page
+- **WHEN** a visitor opens `/ideas/<slug>`, `/pocs/<slug>`, or `/products/<slug>`
+- **THEN** the system renders the full curated article, metadata header (phase, topics, stack, status), and navigation back to the catalog
+
+### Requirement: Frontmatter schema validation at build time
+The system SHALL validate every curated entry's metadata at build time, requiring at minimum `title`, `summary`, `phase` (`vapor` | `liquid` | `solid`), `topics` (non-empty list), and `stack` (list), and supporting optional `repoUrl`, `status`, `relatedDocs`, and `featured` fields.
+
+#### Scenario: Entry fails metadata validation
+- **WHEN** a curated entry is missing a required metadata field or specifies an invalid phase value
+- **THEN** the static site build fails with a clear validation error identifying the offending entry
+
+#### Scenario: Entry includes a GitHub repository reference
+- **WHEN** a PoC or Product entry defines a valid `repoUrl`
+- **THEN** the detail page displays a prominent external link to that repository opening safely in a new tab (`rel="noopener noreferrer"`)
+
+### Requirement: Embedded technical diagrams in curated entries
+The system SHALL render fenced Mermaid diagram blocks inside curated entries as readable visual diagrams in both dark and light themes.
+
+#### Scenario: Entry contains a Mermaid architecture diagram
+- **WHEN** a visitor views an entry containing a fenced `mermaid` code block
+- **THEN** the page displays the rendered diagram legible against the active theme instead of raw Mermaid source text
+
+### Requirement: Neutral open-lab editorial framing
+The system SHALL present all catalog content in the neutral voice of an independent open computing lab and SHALL NOT display personal biography, resume, CV, or personal career-timeline pages.
+
+#### Scenario: Visitor inspects site navigation and entry pages
+- **WHEN** a visitor explores the global navigation, home page, and catalog pages
+- **THEN** no personal CV, personal bio, or career history sections are shown, and all repository links point to specific technical project repositories as code references
+
+### Requirement: Starter seed catalog content
+The system SHALL ship with curated draft starter entries spanning all three phases, including PoC and Product entries referencing real starter repositories (`poc-keycloak-token-exchange`, `node-red-contrib-ccxt`, `node-red-contrib-chartjs`, `coin-machine`, `node-accelerometer-js`, `node-accelerometer-python`) and sample Vapor ideas, so the catalog is immediately functional and editable.
+
+#### Scenario: Site builds with initial starter catalog
+- **WHEN** the site is built from the initial repository state
+- **THEN** `/ideas`, `/pocs`, and `/products` each contain at least one published starter entry with valid metadata and working detail routes

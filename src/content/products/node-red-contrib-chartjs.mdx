@@ -1,0 +1,36 @@
+---
+title: "node-red-contrib-chartjs"
+summary: "Node-RED integration package for turning live flow payloads into clean, configurable Chart.js visualizations."
+phase: "solid"
+topics:
+  - "IoT & Node-RED"
+  - "Data Visualization"
+stack:
+  - "Node-RED"
+  - "Chart.js"
+  - "JavaScript"
+repoUrl: "https://github.com/masalinas/node-red-contrib-chartjs"
+status: "stable"
+relatedDocs: []
+featured: true
+updatedAt: "2026-12-21"
+---
+
+## Overview
+
+`node-red-contrib-chartjs` bridges Node-RED data streams with **Chart.js**, letting operators render line, bar, radar, and scatter charts directly from flow messages without hand-crafting bespoke frontend wrappers.
+
+## How It Fits in a Flow
+
+```mermaid
+flowchart LR
+    Source["Sensor / API / CCXT Node"] --> Transform["Map to Series Payload"]
+    Transform --> ChartNode["node-red-contrib-chartjs"]
+    ChartNode --> Output["Rendered Chart Configuration / View"]
+```
+
+## Practical Highlights
+
+- **Declarative chart datasets**: Map incoming `msg.payload` arrays directly to Chart.js datasets and labels.
+- **Reusable across domains**: Pairs equally well with IoT telemetry (e.g., accelerometer readings) and financial time-series data (e.g., OHLCV feeds from `node-red-contrib-ccxt`).
+- **Low operational overhead**: Runs directly inside an existing Node-RED instance with zero separate BI server required.

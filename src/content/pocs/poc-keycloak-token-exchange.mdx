@@ -1,0 +1,54 @@
+---
+title: "Keycloak Token Exchange & Impersonation"
+summary: "Proof of concept demonstrating OAuth2 token exchange and controlled user impersonation across downstream microservices using Keycloak."
+phase: "liquid"
+topics:
+  - "IAM & Security"
+  - "Architecture"
+stack:
+  - "Keycloak"
+  - "OAuth2"
+  - "OpenID Connect"
+  - "Docker"
+repoUrl: "https://github.com/masalinas/poc-keycloak-token-exchange"
+status: "active"
+relatedDocs:
+  - "/docs/iam-security/oauth2-token-exchange"
+  - "/docs/projects/poc-keycloak-token-exchange/setup"
+featured: true
+updatedAt: "2026-12-21"
+---
+
+## The Problem
+
+In distributed microservice architectures, a frontend or gateway service often needs to call downstream APIs while preserving caller identity or delegating scoped permissions — without forwarding broad bearer tokens everywhere or hardcoding static service credentials.
+
+## What This PoC Demonstrates
+
+This proof of concept validates **Keycloak's Token Exchange** mechanism (RFC 8693 style grant) for two core enterprise scenarios:
+
+1. **Service-to-Service Token Exchange**: Trading an incoming client access token for a narrowly scoped token targeted at a specific downstream audience.
+2. **Controlled Impersonation**: Allowing an explicitly authorized administrative client to obtain a short-lived token representing a target user for support or audit workflows.
+
+```mermaid
+sequenceDiagram
+    participant Client as Client App
+    participant SvcA as Gateway / Service A
+    participant KC as Keycloak IAM
+    participant SvcB as Downstream Service B
+
+    Client->>SvcA: Request + Access Token (aud: service-a)
+    SvcA->>KC: POST /token (grant_type=token-exchange)
+    KC-->>SvcA: Scoped Token (aud: service-b)
+    SvcA->>SvcB: Request + Scoped Token
+    SvcB-->>SvcA: Authorized Response
+    SvcA-->>Client: Result
+```
+
+## Key Takeaways
+
+- **Audience isolation matters**: Scoping tokens per downstream service significantly limits blast radius if a token leaks in transit or logs.
+- **Fine-grained permissions**: Keycloak requires explicit client-level `token-exchange` permission policies so only whitelisted callers can perform exchange or impersonation.
+- **Auditability**: Every exchange is recorded centrally at the identity provider rather than hidden behind shared internal API keys.
+
+> Edit and expand this curated story directly in `src/content/pocs/poc-keycloak-token-exchange.mdx` as new Keycloak versions or patterns are tested.

@@ -1,0 +1,46 @@
+---
+title: "Deterministic Guardrails for Agentic Ops Runbooks"
+summary: "Sketching a two-tier operational model where LLM agents diagnose Kubernetes incidents while strict policy-checked tools execute remediation."
+phase: "vapor"
+topics:
+  - "Kubernetes & DevOps"
+  - "AI & Deep Learning"
+  - "Architecture"
+stack:
+  - "Kubernetes"
+  - "OpenTelemetry"
+  - "LLMs"
+  - "OPA"
+status: "draft"
+relatedDocs: []
+featured: true
+updatedAt: "2026-12-21"
+---
+
+## Problem Statement
+
+Operational runbooks rot quickly as cluster topologies evolve. Purely autonomous remediation agents are too unpredictable for production clusters, while static scripts cannot correlate novel multi-signal failures across logs, metrics, and traces.
+
+## Concept Sketch
+
+Separate **investigation** (fluid, adaptive reasoning over telemetry) from **mutation** (rigid, schema-validated, policy-gated actions):
+
+```mermaid
+flowchart TD
+    Alert["Cluster Alert / Anomaly"] --> Agent["Diagnostic Agent (Read-Only)"]
+    Agent --> Telemetry["Logs + Metrics + K8s Events"]
+    Agent --> Plan["Structured Remediation Proposal"]
+    Plan --> Policy["OPA Policy & Blast-Radius Gate"]
+    Policy -->|Approved| Exec["Deterministic Action Runner"]
+    Policy -->|Blocked| Human["Operator Review"]
+```
+
+## Key Design Constraints
+
+1. **Zero ambient write credentials** for the reasoning layer — read-only cluster RBAC only.
+2. **Idempotent, reversible actions** declared as typed manifests rather than arbitrary shell commands.
+3. **Audit trail by default**: every diagnosis links directly to the telemetry queries that justified it.
+
+## Potential Next Phase
+
+Build a **Liquid PoC** running against a local kind/k3s cluster with injected pod CrashLoopBackOff and misconfigured ingress scenarios.

@@ -1,0 +1,44 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import CatalogCard from './CatalogCard.astro';
+import { PHASE_META, type LabEntry, type LabPhase } from '../lib/catalog';
+
+export interface Props {
+  phase: LabPhase;
+  entries: LabEntry[];
+}
+
+const { phase, entries } = Astro.props;
+const meta = PHASE_META[phase];
+---
+
+<BaseLayout
+  title={`${meta.category} (${meta.label})`}
+  description={`Liquid Computing ${meta.label} phase — ${meta.tagline}`}
+>
+  <section class="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+    <div
+      class="mb-10 rounded-2xl border p-6 sm:p-8"
+      style={`border-color: var(--lc-${phase}-border); background: linear-gradient(135deg, var(--lc-${phase}-soft), var(--lc-bg-elevated));`}
+    >
+      <div class="mb-3 flex flex-wrap items-center gap-3">
+        <span class={`phase-badge phase-badge-${phase}`}>
+          {meta.label} Phase
+        </span>
+        <span class="font-mono text-xs" style="color: var(--lc-text-muted);">
+          {entries.length} {entries.length === 1 ? 'entry' : 'entries'}
+        </span>
+      </div>
+      <h1 class="mb-2 text-3xl font-bold tracking-tight sm:text-4xl" style="color: var(--lc-text-strong);">
+        {meta.category}
+      </h1>
+      <p class="max-w-2xl text-base" style="color: var(--lc-text-muted);">
+        {meta.tagline}
+      </p>
+    </div>
+
+    <div class="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+      {entries.map((entry) => <CatalogCard entry={entry} />)}
+    </div>
+  </section>
+</BaseLayout>

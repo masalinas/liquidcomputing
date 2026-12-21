@@ -1,0 +1,46 @@
+---
+title: "Fluid Edge-to-Cloud Event Pipelines"
+summary: "Exploring a unified contract for routing low-latency edge sensor streams into cloud-native Kubernetes event meshes without vendor lock-in."
+phase: "vapor"
+topics:
+  - "IoT & Node-RED"
+  - "Kubernetes & DevOps"
+  - "Architecture"
+stack:
+  - "Node-RED"
+  - "MQTT"
+  - "Kubernetes"
+  - "CloudEvents"
+status: "draft"
+relatedDocs:
+  - "/docs/iot-nodered/i2c-telemetry-flows"
+featured: false
+updatedAt: "2026-12-21"
+---
+
+## Problem Statement
+
+Edge telemetry stacks (Raspberry Pi gateways, I2C sensors, Node-RED visual flows) and cloud-native platforms (Kubernetes, event brokers, observability stacks) frequently speak incompatible schemas and delivery guarantees. Bridging them typically produces fragile glue scripts that break during intermittent connectivity.
+
+## Core Hypothesis
+
+Standardizing edge emissions on **CloudEvents over MQTT** with a lightweight local store-and-forward buffer allows visual Node-RED flows at the edge to feed directly into Kubernetes workloads with deterministic backpressure and replay.
+
+```mermaid
+flowchart LR
+    Sensor["I2C / Edge Sensor"] --> NR["Node-RED Edge Flow"]
+    NR --> CE["CloudEvents Envelope"]
+    CE --> Buffer["Local Store-and-Forward"]
+    Buffer -->|MQTT / TLS| Broker["Cloud Event Broker"]
+    Broker --> K8s["Kubernetes Consumers"]
+```
+
+## Open Questions
+
+- What is the smallest footprint buffer that survives abrupt edge power loss without corrupting queued telemetry?
+- How should schema evolution be negotiated when dozens of edge nodes run mixed firmware versions?
+- Where should downsampling happen: inside the Node-RED flow or in an upstream stream processor?
+
+## Potential Next Phase
+
+Graduate to a **Liquid PoC** pairing a containerized Node-RED gateway with a minimal Kubernetes MQTT bridge and synthetic packet-loss tests.

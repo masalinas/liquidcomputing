@@ -1,0 +1,243 @@
+---
+import type { MarkdownHeading } from 'astro';
+import BaseLayout from './BaseLayout.astro';
+import { PHASE_META, type DocSummary, type LabEntry } from '../lib/catalog';
+
+export interface Props {
+  doc: DocSummary;
+  allDocs: DocSummary[];
+  parentEntry?: LabEntry;
+  parentEntryByProjectSlug: Record<string, LabEntry>;
+  headings: MarkdownHeading[];
+}
+
+const { doc, allDocs, parentEntry, parentEntryByProjectSlug, headings } = Astro.props;
+
+// Group Topic guides by topic name
+const topicGroups = new Map<string, DocSummary[]>();
+for (const d of allDocs.filter((item) => item.docKind === 'topic')) {
+  const key = d.topic ?? 'General';
+  const list = topicGroups.get(key) ?? [];
+  list.push(d);
+  topicGroups.set(key, list);
+}
+
+// Group Project docs by projectSlug
+const projectGroups = new Map<string, DocSummary[]>();
+for (const d of allDocs.filter((item) => item.docKind === 'project')) {
+  const key = d.projectSlug ?? 'general';
+  const list = projectGroups.get(key) ?? [];
+  list.push(d);
+  projectGroups.set(key, list);
+}
+
+const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
+---
+
+<BaseLayout title={doc.title} description={doc.summary}>
+  <div class="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[260px_minmax(0,1fr)_220px]">
+    <!-- Left Sidebar -->
+    <aside class="lg:sticky lg:top-20 lg:self-start" aria-label="Documentation navigation">
+      <div
+        class="space-y-6 rounded-2xl border p-4 text-sm"
+        style="border-color: var(--lc-border); background-color: var(--lc-bg-elevated);"
+      >
+        <div>
+          <a
+            href="/docs"
+            class="mb-2 block font-mono text-xs font-semibold uppercase tracking-wider"
+            style="color: var(--lc-liquid);"
+          >
+            &larr; Docs Hub
+          </a>
+        </div>
+
+        <div>
+          <h2
+            class="mb-2.5 text-xs font-semibold uppercase tracking-wider"
+            style="color: var(--lc-text-muted);"
+          >
+            Topic Field Manual
+          </h2>
+          <div class="space-y-4">
+            {
+              Array.from(topicGroups.entries()).map(([topicName, items]) => (
+                <div>
+                  <div class="mb-1 text-xs font-semibold" style="color: var(--lc-text-strong);">
+                    {topicName}
+                  </div>
+                  <ul class="space-y-1">
+                    {items.map((item) => {
+                      const active = item.route === doc.route;
+                      return (
+                        <li>
+                          <a
+                            href={item.route}
+                            class="block rounded-md px-2.5 py-1.5 text-xs transition-colors"
+                            style={
+                              active
+                                ? 'background-color: var(--lc-liquid-soft); color: var(--lc-text-strong); border-left: 2px solid var(--lc-liquid); font-weight: 600;'
+                                : 'color: var(--lc-text-muted);'
+                            }
+                          >
+                            {item.title}
+                          </a>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              ))
+            }
+          </div>
+        </div>
+
+        <div class="border-t pt-4" style="border-color: var(--lc-border);">
+          <h2
+            class="mb-2.5 text-xs font-semibold uppercase tracking-wider"
+            style="color: var(--lc-text-muted);"
+          >
+            Project Documentation
+          </h2>
+          <div class="space-y-4">
+            {
+              Array.from(projectGroups.entries()).map(([slug, items]) => {
+                const parent = parentEntryByProjectSlug[slug];
+                return (
+                  <div>
+                    <div class="mb-1 text-xs font-semibold" style="color: var(--lc-text-strong);">
+                      {parent ? parent.title : slug}
+                    </div>
+                    <ul class="space-y-1">
+                      {items.map((item) => {
+                        const active = item.route === doc.route;
+                        return (
+                          <li>
+                            <a
+                              href={item.route}
+                              class="block rounded-md px-2.5 py-1.5 text-xs transition-colors"
+                              style={
+                                active
+                                  ? 'background-color: var(--lc-solid-soft); color: var(--lc-text-strong); border-left: 2px solid var(--lc-solid); font-weight: 600;'
+                                  : 'color: var(--lc-text-muted);'
+                              }
+                            >
+                              {item.title}
+                            </a>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                );
+              })
+            }
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Documentation Body -->
+    <article
+      class="min-w-0"
+      data-pagefind-body
+      data-pagefind-filter={`phase:Docs`}
+    >
+      {
+        parentEntry && (
+          <div
+            class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-xs"
+            style={`border-color: var(--lc-${parentEntry.phase}-border); background-color: var(--lc-${parentEntry.phase}-soft);`}
+            data-pagefind-ignore
+          >
+            <div class="flex flex-wrap items-center gap-2">
+              <span class={`phase-badge phase-badge-${parentEntry.phase}`}>
+                {PHASE_META[parentEntry.phase].label} · {PHASE_META[parentEntry.phase].category}
+              </span>
+              <span style="color: var(--lc-text);">
+                Documentation for{' '}
+                <a href={parentEntry.route} class="font-semibold underline" style="color: var(--lc-text-strong);">
+                  {parentEntry.title}
+                </a>
+              </span>
+            </div>
+            <div class="flex items-center gap-3">
+              <a
+                href={parentEntry.route}
+                class="font-medium hover:underline"
+                style="color: var(--lc-text-strong);"
+              >
+                &larr; Project Overview
+              </a>
+              {parentEntry.repoUrl && (
+                <a
+                  href={parentEntry.repoUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="font-medium hover:underline"
+                  style="color: var(--lc-text-strong);"
+                >
+                  GitHub Repo &#8599;
+                </a>
+              )}
+            </div>
+          </div>
+        )
+      }
+
+      <header class="mb-8 border-b pb-6" style="border-color: var(--lc-border);">
+        <div class="mb-2 flex flex-wrap items-center gap-2 font-mono text-xs" style="color: var(--lc-liquid);">
+          <span data-pagefind-meta="phase">
+            {doc.docKind === 'project' ? 'Project Docs' : `Topic · ${doc.topic}`}
+          </span>
+        </div>
+        <h1
+          class="mb-3 text-3xl font-bold tracking-tight"
+          style="color: var(--lc-text-strong);"
+          data-pagefind-meta="title"
+        >
+          {doc.title}
+        </h1>
+        <p class="text-base" style="color: var(--lc-text-muted);">
+          {doc.summary}
+        </p>
+      </header>
+
+      <div class="prose-lab">
+        <slot />
+      </div>
+    </article>
+
+    <!-- Right Table of Contents -->
+    <aside class="hidden lg:sticky lg:top-20 lg:block lg:self-start" aria-label="On this page">
+      {
+        tocHeadings.length > 0 && (
+          <div
+            class="rounded-2xl border p-4"
+            style="border-color: var(--lc-border); background-color: var(--lc-bg-elevated);"
+          >
+            <h2
+              class="mb-3 text-xs font-semibold uppercase tracking-wider"
+              style="color: var(--lc-text-muted);"
+            >
+              On This Page
+            </h2>
+            <ul class="space-y-1.5 text-xs">
+              {tocHeadings.map((heading) => (
+                <li style={heading.depth === 3 ? 'padding-left: 0.75rem;' : undefined}>
+                  <a
+                    href={`#${heading.slug}`}
+                    class="block transition-colors hover:underline"
+                    style="color: var(--lc-text-muted);"
+                  >
+                    {heading.text}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )
+      }
+    </aside>
+  </div>
+</BaseLayout>

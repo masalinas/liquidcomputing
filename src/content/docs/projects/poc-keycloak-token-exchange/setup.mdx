@@ -1,0 +1,52 @@
+---
+title: "Keycloak Token Exchange PoC Setup"
+summary: "Step-by-step local environment setup, Keycloak token-exchange feature flags, and client permission configuration."
+docKind: "project"
+projectSlug: "poc-keycloak-token-exchange"
+topics:
+  - "IAM & Security"
+order: 1
+updatedAt: "2026-12-21"
+---
+
+## Prerequisites
+
+- Docker and Docker Compose (or a local Keycloak instance)
+- `curl` and `jq` for testing token exchange requests
+
+## 1. Enable Token Exchange Features
+
+Keycloak gates fine-grained admin permissions and token exchange behind feature flags depending on version. When starting a local container for experimentation, explicitly enable the preview/standard flags:
+
+```bash
+docker run --rm -p 8080:8080 \
+  -e KEYCLOAK_ADMIN=admin \
+  -e KEYCLOAK_ADMIN_PASSWORD=admin \
+  quay.io/keycloak/keycloak:latest \
+  start-dev \
+  --features=token-exchange,admin-fine-grained-authz
+```
+
+## 2. Configure Realm Clients & Permissions
+
+To allow `service-a` to exchange a user token for `service-b`:
+
+1. Create confidential clients `service-a` and `service-b`.
+2. Open `service-b` -> **Permissions** tab -> enable **Permissions Enabled**.
+3. Open the `token-exchange` permission scope on `service-b`.
+4. Attach a **Client Policy** explicitly listing `service-a`.
+
+```mermaid
+flowchart LR
+    Policy["Client Policy: allow service-a"] --> Perm["service-b: token-exchange permission"]
+    Perm --> Grant["Authorized Exchange (aud: service-b)"]
+```
+
+## 3. Verify the Exchanged Token
+
+Inspect the returned JWT payload (`jq`) and verify three claims:
+- `aud` contains `service-b`
+- `azp` reflects the exchanging client (`service-a`)
+- `exp` is short-lived and properly bounded
+
+For conceptual background, read the [OAuth2 Token Exchange & Delegation Patterns](/docs/iam-security/oauth2-token-exchange) Field Manual guide.

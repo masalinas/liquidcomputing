@@ -1,0 +1,26 @@
+---
+import { getCollection, render } from 'astro:content';
+import CatalogDetailView from '../../components/CatalogDetailView.astro';
+import { getLabData, normalizeSlug } from '../../lib/catalog';
+
+export async function getStaticPaths() {
+  const collection = await getCollection('products');
+  const { entries } = await getLabData();
+  const bySlug = new Map(entries.filter((e) => e.phase === 'solid').map((e) => [e.slug, e]));
+
+  return collection.map((doc) => {
+    const slug = normalizeSlug(doc.id);
+    return {
+      params: { slug },
+      props: { doc, entry: bySlug.get(slug)! },
+    };
+  });
+}
+
+const { doc, entry } = Astro.props;
+const { Content } = await render(doc);
+---
+
+<CatalogDetailView entry={entry}>
+  <Content />
+</CatalogDetailView>

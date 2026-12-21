@@ -1,0 +1,72 @@
+---
+import { PHASE_META, type LabEntry } from '../lib/catalog';
+
+export interface Props {
+  entry: LabEntry;
+}
+
+const { entry } = Astro.props;
+const phaseInfo = PHASE_META[entry.phase];
+---
+
+<article
+  class="group flex flex-col justify-between rounded-xl border p-5 transition-all hover:-translate-y-0.5"
+  style="border-color: var(--lc-border); background-color: var(--lc-surface);"
+>
+  <div>
+    <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+      <span class={`phase-badge phase-badge-${entry.phase}`}>
+        <span
+          class="inline-block h-1.5 w-1.5 rounded-full"
+          style={`background-color: var(--lc-${entry.phase});`}
+        ></span>
+        {phaseInfo.label} · {phaseInfo.category}
+      </span>
+      <span
+        class="rounded-md border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider"
+        style="border-color: var(--lc-border); color: var(--lc-text-muted);"
+      >
+        {entry.status}
+      </span>
+    </div>
+
+    <h2 class="mb-2 text-lg font-semibold leading-snug" style="color: var(--lc-text-strong);">
+      <a href={entry.route} class="transition-colors hover:underline">
+        {entry.title}
+      </a>
+    </h2>
+
+    <p class="mb-4 text-sm leading-relaxed" style="color: var(--lc-text-muted);">
+      {entry.summary}
+    </p>
+  </div>
+
+  <div class="space-y-3 border-t pt-3" style="border-color: var(--lc-border);">
+    <div class="flex flex-wrap gap-1.5">
+      {
+        entry.topics.map((topic) => (
+          <span
+            class="rounded-md px-2 py-0.5 text-xs font-medium"
+            style="background-color: var(--lc-bg-elevated); color: var(--lc-text); border: 1px solid var(--lc-border);"
+          >
+            {topic}
+          </span>
+        ))
+      }
+    </div>
+
+    <div class="flex items-center justify-between gap-2 text-xs">
+      <div class="flex flex-wrap gap-1.5 font-mono" style="color: var(--lc-text-muted);">
+        {entry.stack.slice(0, 4).map((tech) => <span>#{tech}</span>)}
+      </div>
+
+      <a
+        href={entry.route}
+        class="shrink-0 font-medium transition-colors"
+        style={`color: var(--lc-${entry.phase});`}
+      >
+        Open &rarr;
+      </a>
+    </div>
+  </div>
+</article>

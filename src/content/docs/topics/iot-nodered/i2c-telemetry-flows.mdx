@@ -1,0 +1,47 @@
+---
+title: "Hardware I2C Telemetry with Node-RED"
+summary: "Comparing native JavaScript I2C bindings versus Python sensor sidecars when streaming Raspberry Pi hardware signals into Node-RED."
+docKind: "topic"
+topic: "IoT & Node-RED"
+topics:
+  - "IoT & Node-RED"
+  - "Architecture"
+order: 2
+updatedAt: "2026-12-21"
+---
+
+## Choosing a Sensor Integration Pattern
+
+When reading I2C hardware sensors (accelerometers, environmental chips, ADCs) on a Raspberry Pi and processing them in Node-RED, two architectural patterns dominate:
+
+1. **In-Process JavaScript Driver**: Node-RED calls a native Node.js I2C module directly inside the Node-RED runtime.
+2. **Decoupled Python Sidecar**: A minimal Python daemon polls the I2C bus using `smbus2` / vendor SDKs and pushes JSON frames to Node-RED over stdio, TCP, or local MQTT.
+
+```mermaid
+flowchart TD
+    subgraph PatternA["Pattern A: In-Process JS"]
+      S1["I2C Bus"] --> N1["Node.js Native Addon"] --> NR1["Node-RED Runtime"]
+    end
+
+    subgraph PatternB["Pattern B: Python Sidecar"]
+      S2["I2C Bus"] --> P2["Python Driver Process"] -->|JSON / MQTT| NR2["Node-RED Runtime"]
+    end
+```
+
+## Trade-off Comparison
+
+| Dimension | In-Process JavaScript | Python Sidecar + Node-RED |
+| --- | --- | --- |
+| **Deployment footprint** | Single Node.js process | Two processes (systemd / Docker Compose) |
+| **Sensor driver maturity** | Smaller ecosystem; native C++ rebuilds | Vast vendor & community Python drivers |
+| **Fault isolation** | Bus lockup can stall Node-RED event loop | Sensor loop restarts independently |
+| **High-frequency polling** | Sensitive to JS GC pauses | Dedicated loop with batching before IPC |
+
+## Operational Tips
+
+- **Enable I2C cleanly** on Raspberry Pi (`raspi-config` -> Interface Options -> I2C) and verify the device address with `i2cdetect -y 1` before touching application code.
+- **Throttle UI updates**: Poll the accelerometer at the physical rate you need, but aggregate or window samples before pushing to Chart.js dashboards.
+
+Explore both working reference experiments in the catalog:
+- [Node Accelerometer (JavaScript)](/pocs/node-accelerometer-js)
+- [Node Accelerometer (Python)](/pocs/node-accelerometer-python)

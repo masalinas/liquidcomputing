@@ -1,0 +1,40 @@
+---
+import { getCollection, render } from 'astro:content';
+import DocsLayout from '../../layouts/DocsLayout.astro';
+import { getLabData, normalizeDocRoute } from '../../lib/catalog';
+
+export async function getStaticPaths() {
+  const rawDocs = await getCollection('docs');
+  const { docs, parentEntryByProjectSlug } = await getLabData();
+  const byId = new Map(docs.map((d) => [d.id, d]));
+
+  return rawDocs.map((entry) => {
+    const route = normalizeDocRoute(entry.id);
+    const slug = route.replace(/^\/docs\//, '');
+    const summary = byId.get(entry.id)!;
+    return {
+      params: { slug },
+      props: {
+        entry,
+        doc: summary,
+        allDocs: docs,
+        parentEntry: summary.projectSlug ? parentEntryByProjectSlug[summary.projectSlug] : undefined,
+        parentEntryByProjectSlug,
+      },
+    };
+  });
+}
+
+const { entry, doc, allDocs, parentEntry, parentEntryByProjectSlug } = Astro.props;
+const { Content, headings } = await render(entry);
+---
+
+<DocsLayout
+  doc={doc}
+  allDocs={allDocs}
+  parentEntry={parentEntry}
+  parentEntryByProjectSlug={parentEntryByProjectSlug}
+  headings={headings}
+>
+  <Content />
+</DocsLayout>

@@ -1,0 +1,45 @@
+# Spec Delta
+
+## Purpose
+
+Provides dual-mode technical documentation under `/docs` supporting both standalone topic-based Field Manual guides and per-project deep documentation cross-linked with Liquid Computing PoC and Product entries.
+
+## ADDED Requirements
+
+### Requirement: Dual-mode documentation hierarchy
+The system SHALL support two documentation modes under `/docs`:
+1. **Topic guides** at `/docs/<topic>/<slug>` for reusable, cross-cutting engineering knowledge (e.g., IAM & Security, Kubernetes & DevOps, IoT & Node-RED, Architecture).
+2. **Per-project documentation** at `/docs/projects/<project-slug>/<page>` for multi-page technical references belonging to a specific PoC or Product.
+
+#### Scenario: Visitor browses the documentation hub
+- **WHEN** a visitor navigates to `/docs`
+- **THEN** the system displays clearly separated sections for Topic Field Manual guides and Project Documentation with links to available articles
+
+#### Scenario: Visitor reads a topic guide or project doc page
+- **WHEN** a visitor navigates to `/docs/<topic>/<slug>` or `/docs/projects/<project-slug>/<page>`
+- **THEN** the system renders the formatted documentation page alongside a structured sidebar reflecting its section and a table of contents for in-page headings
+
+### Requirement: Bidirectional cross-linking between catalog and documentation
+The system SHALL link PoC and Product entries to their associated documentation pages, and link per-project documentation pages back to their parent PoC or Product overview and source repository.
+
+#### Scenario: Catalog entry has associated project or topic docs
+- **WHEN** a PoC or Product entry references related documentation paths or has matching pages under `/docs/projects/<slug>/`
+- **THEN** the catalog detail page displays direct links to those documentation pages
+
+#### Scenario: Visitor reads per-project documentation
+- **WHEN** a visitor views a page under `/docs/projects/<project-slug>/<page>`
+- **THEN** the page provides a direct navigation link back to the corresponding PoC or Product entry in the catalog
+
+### Requirement: Rich technical authoring primitives in docs
+The system SHALL render syntax-highlighted code blocks, structured headings with anchor links, and Mermaid diagrams within documentation pages.
+
+#### Scenario: Documentation page includes code and Mermaid diagrams
+- **WHEN** a visitor opens a documentation page containing fenced code blocks and Mermaid diagrams
+- **THEN** code blocks render with syntax highlighting and Mermaid blocks render as theme-compatible diagrams
+
+### Requirement: Starter documentation seed set
+The system SHALL include initial starter documentation covering at least one standalone topic guide and at least one per-project documentation set linked to a starter catalog entry.
+
+#### Scenario: Initial docs navigation is populated
+- **WHEN** the site is built from the initial repository state
+- **THEN** `/docs` lists both starter topic guides and starter project documentation with valid, working routes and cross-links

@@ -1,0 +1,39 @@
+---
+title: "Node Accelerometer (JavaScript)"
+summary: "IoT proof of concept reading an I2C accelerometer on Raspberry Pi and streaming telemetry into Node-RED using a pure JavaScript stack."
+phase: "liquid"
+topics:
+  - "IoT & Node-RED"
+stack:
+  - "Node-RED"
+  - "JavaScript"
+  - "Raspberry Pi"
+  - "I2C"
+repoUrl: "https://github.com/masalinas/node-accelerometer-js"
+status: "active"
+relatedDocs:
+  - "/docs/iot-nodered/i2c-telemetry-flows"
+featured: false
+updatedAt: "2026-12-21"
+---
+
+## The Problem
+
+Integrating low-level hardware buses like I2C into visual IoT workflows often requires juggling multiple runtimes on constrained single-board computers.
+
+## What This PoC Demonstrates
+
+`node-accelerometer-js` keeps the entire telemetry pipeline inside the Node.js ecosystem: reading 3-axis acceleration registers directly over I2C on a Raspberry Pi and feeding structured readings straight into Node-RED flows for filtering, charting, and alerting.
+
+```mermaid
+flowchart LR
+    Sensor["I2C Accelerometer"] -->|I2C Bus| JS["Node.js I2C Driver"]
+    JS --> NR["Node-RED Flow"]
+    NR --> Viz["Live Chart / Threshold Alerts"]
+```
+
+## Trade-offs Observed
+
+- **Single runtime simplicity**: One language and dependency tree to deploy on the Raspberry Pi.
+- **Native addon sensitivity**: Node.js I2C bindings compile native C++ addons, so matching Node ABI versions across OS images requires care.
+- **Companion experiment**: Compare with [Node Accelerometer (Python)](/pocs/node-accelerometer-python) for a decoupled sidecar approach.

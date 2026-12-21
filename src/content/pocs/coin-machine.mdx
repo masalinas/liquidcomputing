@@ -1,0 +1,39 @@
+---
+title: "Coin Machine"
+summary: "Cryptocurrency market experimentation sandbox exploring multi-exchange price feeds, strategy evaluation, and automated order flows."
+phase: "liquid"
+topics:
+  - "Crypto & FinTech"
+  - "Architecture"
+stack:
+  - "Node.js"
+  - "JavaScript"
+  - "Exchange APIs"
+repoUrl: "https://github.com/masalinas/coin-machine"
+status: "active"
+relatedDocs: []
+featured: true
+updatedAt: "2026-12-21"
+---
+
+## The Problem
+
+Evaluating algorithmic ideas against live cryptocurrency exchanges quickly turns into boilerplate work: normalizing ticker formats, handling rate limits, tracking order books, and separating market ingestion from strategy logic.
+
+## What This PoC Explores
+
+`coin-machine` isolates market-data acquisition, indicator/signal evaluation, and execution plumbing into a clean experimental loop so new trading hypotheses can be tested without rewriting exchange connectors.
+
+```mermaid
+flowchart LR
+    Exchanges["Exchange Market Feeds"] --> Ingest["Normalizer & Ticker Cache"]
+    Ingest --> Strategy["Signal & Strategy Engine"]
+    Strategy --> Risk["Position & Risk Checks"]
+    Risk --> Exec["Order Execution / Paper Mode"]
+```
+
+## Engineering Notes
+
+- **Decouple ingestion from strategy**: Treating normalized OHLCV and order-book snapshots as pure inputs makes deterministic replay far easier.
+- **Rate limits & retries**: Exchange endpoints enforce strict per-IP and per-key throttling; exponential backoff and request queuing are essential even in PoCs.
+- **Paper-trading first**: Keeping execution behind a dry-run adapter allows validating logic safely before touching live balances.

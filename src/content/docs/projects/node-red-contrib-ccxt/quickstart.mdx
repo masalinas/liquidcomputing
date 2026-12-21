@@ -1,0 +1,40 @@
+---
+title: "node-red-contrib-ccxt Quickstart"
+summary: "Installing, configuring exchange credentials, and safely wiring multi-exchange queries in Node-RED."
+docKind: "project"
+projectSlug: "node-red-contrib-ccxt"
+topics:
+  - "IoT & Node-RED"
+  - "Crypto & FinTech"
+order: 1
+updatedAt: "2026-12-21"
+---
+
+## Installation
+
+Install directly from your Node-RED user directory (`~/.node-red`) or via the Node-RED Palette Manager:
+
+```bash
+cd ~/.node-red
+npm install node-red-contrib-ccxt
+```
+
+Restart Node-RED and confirm the CCXT nodes appear in the palette.
+
+## Basic Market Ticker Flow
+
+1. Drag an **Inject** node configured on a safe polling interval (e.g., every 30 seconds).
+2. Connect it to the **CCXT** node, selecting a supported exchange and a public method such as `fetchTicker` for a symbol like `BTC/USDT`.
+3. Wire the output to a **Debug** node or downstream chart/storage flow.
+
+```mermaid
+flowchart LR
+    Inject["Inject (30s interval)"] --> Node["CCXT Node (fetchTicker)"]
+    Node --> Debug["Debug / Chart / Storage"]
+```
+
+## Credential & Rate-Limit Best Practices
+
+- **Public vs. Private APIs**: Leave API key fields empty when calling public market endpoints (`fetchTicker`, `fetchOHLCV`, `fetchOrderBook`).
+- **Least-privilege API keys**: For portfolio monitoring flows, create read-only exchange API keys with trading and withdrawal permissions disabled.
+- **Respect rate limits**: Enable CCXT's built-in rate limiter and avoid sub-second polling loops across dozens of pairs from one IP.

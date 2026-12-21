@@ -1,0 +1,44 @@
+---
+title: "node-red-contrib-ccxt"
+summary: "Reusable Node-RED package wrapping the CCXT library to query markets, balances, and exchange operations across dozens of crypto exchanges."
+phase: "solid"
+topics:
+  - "IoT & Node-RED"
+  - "Crypto & FinTech"
+stack:
+  - "Node-RED"
+  - "CCXT"
+  - "JavaScript"
+  - "npm"
+repoUrl: "https://github.com/masalinas/node-red-contrib-ccxt"
+status: "stable"
+relatedDocs:
+  - "/docs/projects/node-red-contrib-ccxt/quickstart"
+featured: true
+updatedAt: "2026-12-21"
+---
+
+## Overview
+
+`node-red-contrib-ccxt` packages the **CCXT (CryptoCurrency eXchange Trading)** library as native Node-RED nodes. Instead of writing custom HTTP signers and pagination code for every exchange, flow builders can configure an exchange node visually and wire market data or account operations directly into dashboards, alerts, or automation pipelines.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    Trigger["Inject / Schedule Node"] --> CCXT["node-red-contrib-ccxt"]
+    Creds["Encrypted Node-RED Credentials"] -.-> CCXT
+    CCXT -->|Unified API| Exchanges["Supported Crypto Exchanges"]
+    CCXT --> Out["Normalized msg.payload"]
+    Out --> Flow["Charting / Alerts / Storage"]
+```
+
+## Key Capabilities
+
+- **Unified multi-exchange interface**: Swap exchanges with minimal flow changes by relying on CCXT's normalized payloads.
+- **Credential encapsulation**: API keys and secrets stay inside Node-RED's credential store instead of plain-text flow JSON.
+- **Composable outputs**: Emits clean JSON payloads ready for downstream nodes such as [node-red-contrib-chartjs](/products/node-red-contrib-chartjs) or persistent databases.
+
+## Documentation & Source
+
+See the [Quickstart Guide](/docs/projects/node-red-contrib-ccxt/quickstart) for installation, rate-limit tuning, and flow wiring tips, or inspect the source repository on GitHub.

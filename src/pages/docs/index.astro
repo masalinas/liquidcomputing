@@ -1,0 +1,157 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getLabData, PHASE_META } from '../../lib/catalog';
+
+const { docs, parentEntryByProjectSlug } = await getLabData();
+
+const topicDocs = docs.filter((d) => d.docKind === 'topic');
+const projectDocs = docs.filter((d) => d.docKind === 'project');
+
+const topicsMap = new Map<string, typeof topicDocs>();
+for (const doc of topicDocs) {
+  const key = doc.topic ?? 'General';
+  const list = topicsMap.get(key) ?? [];
+  list.push(doc);
+  topicsMap.set(key, list);
+}
+
+const projectsMap = new Map<string, typeof projectDocs>();
+for (const doc of projectDocs) {
+  const key = doc.projectSlug ?? 'general';
+  const list = projectsMap.get(key) ?? [];
+  list.push(doc);
+  projectsMap.set(key, list);
+}
+---
+
+<BaseLayout
+  title="Documentation"
+  description="Liquid Computing Field Manual: standalone technical topic guides and per-project deep documentation."
+>
+  <section class="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+    <header
+      class="mb-10 rounded-2xl border p-6 sm:p-8"
+      style="border-color: var(--lc-border); background: linear-gradient(135deg, var(--lc-liquid-soft), var(--lc-bg-elevated));"
+    >
+      <span class="phase-badge phase-badge-liquid mb-3">Field Manual · Docs</span>
+      <h1 class="mb-2 text-3xl font-bold tracking-tight sm:text-4xl" style="color: var(--lc-text-strong);">
+        Technical Documentation
+      </h1>
+      <p class="max-w-2xl text-base" style="color: var(--lc-text-muted);">
+        Structured engineering references organized in two ways: cross-cutting <strong>Topic Guides</strong> for reusable architecture knowledge, and <strong>Project Documentation</strong> attached directly to PoCs and Products.
+      </p>
+    </header>
+
+    <div class="grid gap-10 lg:grid-cols-2">
+      <!-- Topic Field Manual -->
+      <section>
+        <div class="mb-4 flex items-center justify-between">
+          <h2 class="text-xl font-bold" style="color: var(--lc-text-strong);">
+            Topic Field Manual
+          </h2>
+          <span class="font-mono text-xs" style="color: var(--lc-text-muted);">
+            {topicDocs.length} guides
+          </span>
+        </div>
+
+        <div class="space-y-5">
+          {
+            Array.from(topicsMap.entries()).map(([topicName, items]) => (
+              <div
+                class="rounded-2xl border p-5"
+                style="border-color: var(--lc-border); background-color: var(--lc-bg-elevated);"
+              >
+                <h3 class="mb-3 font-mono text-xs font-semibold uppercase tracking-wider" style="color: var(--lc-liquid);">
+                  {topicName}
+                </h3>
+                <div class="space-y-3">
+                  {items.map((item) => (
+                    <a
+                      href={item.route}
+                      class="block rounded-xl border p-4 transition-colors"
+                      style="border-color: var(--lc-border); background-color: var(--lc-surface);"
+                    >
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="font-semibold" style="color: var(--lc-text-strong);">
+                          {item.title}
+                        </span>
+                        <span style="color: var(--lc-liquid);">&rarr;</span>
+                      </div>
+                      <p class="mt-1 text-xs leading-relaxed" style="color: var(--lc-text-muted);">
+                        {item.summary}
+                      </p>
+                    </a>
+                  ))}
+                </div>
+              </div>
+            ))
+          }
+        </div>
+      </section>
+
+      <!-- Per-Project Documentation -->
+      <section>
+        <div class="mb-4 flex items-center justify-between">
+          <h2 class="text-xl font-bold" style="color: var(--lc-text-strong);">
+            Project Documentation
+          </h2>
+          <span class="font-mono text-xs" style="color: var(--lc-text-muted);">
+            {projectDocs.length} pages
+          </span>
+        </div>
+
+        <div class="space-y-5">
+          {
+            Array.from(projectsMap.entries()).map(([slug, items]) => {
+              const parent = parentEntryByProjectSlug[slug];
+              return (
+                <div
+                  class="rounded-2xl border p-5"
+                  style="border-color: var(--lc-border); background-color: var(--lc-bg-elevated);"
+                >
+                  <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                      {parent && (
+                        <span class={`phase-badge phase-badge-${parent.phase}`}>
+                          {PHASE_META[parent.phase].label}
+                        </span>
+                      )}
+                      <h3 class="text-sm font-semibold" style="color: var(--lc-text-strong);">
+                        {parent ? parent.title : slug}
+                      </h3>
+                    </div>
+                    {parent && (
+                      <a href={parent.route} class="text-xs hover:underline" style="color: var(--lc-text-muted);">
+                        Overview &rarr;
+                      </a>
+                    )}
+                  </div>
+
+                  <div class="space-y-3">
+                    {items.map((item) => (
+                      <a
+                        href={item.route}
+                        class="block rounded-xl border p-4 transition-colors"
+                        style="border-color: var(--lc-border); background-color: var(--lc-surface);"
+                      >
+                        <div class="flex items-center justify-between gap-2">
+                          <span class="font-semibold" style="color: var(--lc-text-strong);">
+                            {item.title}
+                          </span>
+                          <span style="color: var(--lc-solid);">&rarr;</span>
+                        </div>
+                        <p class="mt-1 text-xs leading-relaxed" style="color: var(--lc-text-muted);">
+                          {item.summary}
+                        </p>
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              );
+            })
+          }
+        </div>
+      </section>
+    </div>
+  </section>
+</BaseLayout>

@@ -1,0 +1,219 @@
+---
+import '../styles/global.css';
+import ThemeToggle from '../components/ThemeToggle';
+import SearchModal from '../components/SearchModal';
+
+export interface Props {
+  title: string;
+  description?: string;
+  currentPath?: string;
+}
+
+const {
+  title,
+  description = 'Liquid Computing — An open engineering lab of ideas, proofs of concept, technical documentation, and reusable products.',
+  currentPath = Astro.url.pathname,
+} = Astro.props;
+
+const fullTitle = title === 'Liquid Computing' ? title : `${title} | Liquid Computing`;
+const canonicalURL = new URL(Astro.url.pathname, Astro.site);
+
+const navItems = [
+  { label: 'Index', href: '/#lab-index', match: '/' },
+  { label: 'Ideas', href: '/ideas', match: '/ideas' },
+  { label: 'PoCs', href: '/pocs', match: '/pocs' },
+  { label: 'Products', href: '/products', match: '/products' },
+  { label: 'Docs', href: '/docs', match: '/docs' },
+];
+
+function isActive(match: string) {
+  if (match === '/') return currentPath === '/';
+  return currentPath === match || currentPath.startsWith(`${match}/`);
+}
+---
+
+<!doctype html>
+<html lang="en" class="dark" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content={description} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href={canonicalURL} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonicalURL} />
+    <title>{fullTitle}</title>
+    <script is:inline>
+      (function () {
+        try {
+          var stored = localStorage.getItem('lc-theme');
+          var theme = stored === 'light' ? 'light' : 'dark';
+          var root = document.documentElement;
+          root.classList.remove('dark', 'light');
+          root.classList.add(theme);
+          root.dataset.theme = theme;
+        } catch (e) {
+          // Default dark theme already applied
+        }
+      })();
+    </script>
+  </head>
+  <body class="flex min-h-screen flex-col">
+    <header
+      class="sticky top-0 z-40 border-b backdrop-blur-md"
+      style="border-color: var(--lc-border); background-color: var(--lc-glass);"
+    >
+      <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+        <a
+          href="/"
+          class="flex items-center gap-2.5 text-sm font-semibold tracking-tight"
+          style="color: var(--lc-text-strong);"
+        >
+          <img src="/favicon.svg" alt="" class="h-7 w-7 rounded-lg" />
+          <span class="font-mono text-base tracking-tight">
+            liquid<span style="color: var(--lc-liquid);">computing</span>
+          </span>
+        </a>
+
+        <nav aria-label="Primary navigation" class="hidden items-center gap-1 md:flex">
+          {
+            navItems.map((item) => {
+              const active = isActive(item.match);
+              return (
+                <a
+                  href={item.href}
+                  class="rounded-lg px-3 py-1.5 text-sm font-medium transition-colors"
+                  style={
+                    active
+                      ? 'color: var(--lc-text-strong); background-color: var(--lc-surface); border: 1px solid var(--lc-border);'
+                      : 'color: var(--lc-text-muted); border: 1px solid transparent;'
+                  }
+                >
+                  {item.label}
+                </a>
+              );
+            })
+          }
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <slot name="header-actions" />
+          <SearchModal client:idle />
+          <ThemeToggle client:load />
+        </div>
+      </div>
+
+      <nav
+        aria-label="Mobile navigation"
+        class="flex items-center gap-1 overflow-x-auto border-t px-4 py-2 md:hidden"
+        style="border-color: var(--lc-border);"
+      >
+        {
+          navItems.map((item) => {
+            const active = isActive(item.match);
+            return (
+              <a
+                href={item.href}
+                class="shrink-0 rounded-md px-2.5 py-1 text-xs font-medium"
+                style={
+                  active
+                    ? 'color: var(--lc-text-strong); background-color: var(--lc-surface);'
+                    : 'color: var(--lc-text-muted);'
+                }
+              >
+                {item.label}
+              </a>
+            );
+          })
+        }
+      </nav>
+    </header>
+
+    <main class="flex-1">
+      <slot />
+    </main>
+
+    <footer
+      class="mt-16 border-t"
+      style="border-color: var(--lc-border); background-color: var(--lc-bg-elevated);"
+    >
+      <div
+        class="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 text-xs sm:flex-row sm:items-center sm:justify-between sm:px-6"
+        style="color: var(--lc-text-muted);"
+      >
+        <div class="flex flex-col gap-1">
+          <span class="font-mono text-sm font-semibold" style="color: var(--lc-text-strong);">
+            liquidcomputing.io
+          </span>
+          <span>Open engineering lab — Vapor (Ideas) · Liquid (PoCs) · Solid (Products) · Docs</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-4">
+          <a href="/ideas" class="hover:underline">Ideas</a>
+          <a href="/pocs" class="hover:underline">PoCs</a>
+          <a href="/products" class="hover:underline">Products</a>
+          <a href="/docs" class="hover:underline">Docs</a>
+        </div>
+      </div>
+    </footer>
+
+    <script>
+      async function renderMermaidDiagrams() {
+        const nodes = Array.from(document.querySelectorAll('.mermaid[data-mermaid-source]'));
+        if (nodes.length === 0) return;
+
+        const { default: mermaid } = await import('mermaid');
+        const isLight = document.documentElement.classList.contains('light');
+        mermaid.initialize({
+          startOnLoad: false,
+          securityLevel: 'loose',
+          theme: isLight ? 'default' : 'dark',
+          themeVariables: isLight
+            ? {
+                primaryColor: '#e0f2fe',
+                primaryTextColor: '#0f172a',
+                primaryBorderColor: '#0891b2',
+                lineColor: '#334155',
+                secondaryColor: '#ecfdf5',
+                tertiaryColor: '#f1f5f9',
+              }
+            : {
+                primaryColor: '#101b30',
+                primaryTextColor: '#f8fafc',
+                primaryBorderColor: '#22d3ee',
+                lineColor: '#94a3b8',
+                secondaryColor: '#0b1322',
+                tertiaryColor: '#162440',
+              },
+        });
+
+        for (let i = 0; i < nodes.length; i++) {
+          const el = nodes[i] as HTMLElement;
+          const source = el.getAttribute('data-mermaid-source');
+          if (!source) continue;
+          try {
+            const id = `lc-mermaid-${Date.now()}-${i}`;
+            const { svg } = await mermaid.render(id, source);
+            el.innerHTML = svg;
+          } catch (err) {
+            el.textContent = source;
+            console.error('Mermaid render failed:', err);
+          }
+        }
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', () => {
+          void renderMermaidDiagrams();
+        });
+      } else {
+        void renderMermaidDiagrams();
+      }
+
+      window.addEventListener('lc-theme-change', () => {
+        void renderMermaidDiagrams();
+      });
+    </script>
+  </body>
+</html>

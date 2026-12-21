@@ -1,0 +1,9 @@
+---
+import PhaseListingView from '../../components/PhaseListingView.astro';
+import { getLabData } from '../../lib/catalog';
+
+const { entries } = await getLabData();
+const ideas = entries.filter((entry) => entry.phase === 'vapor');
+---
+
+<PhaseListingView phase="vapor" entries={ideas} />

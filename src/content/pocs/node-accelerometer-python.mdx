@@ -1,0 +1,39 @@
+---
+title: "Node Accelerometer (Python)"
+summary: "IoT proof of concept pairing a Python I2C hardware service with Node-RED for modular sensor acquisition and flow-based telemetry processing."
+phase: "liquid"
+topics:
+  - "IoT & Node-RED"
+stack:
+  - "Python"
+  - "Node-RED"
+  - "Raspberry Pi"
+  - "I2C"
+repoUrl: "https://github.com/masalinas/node-accelerometer-python"
+status: "active"
+relatedDocs:
+  - "/docs/iot-nodered/i2c-telemetry-flows"
+featured: false
+updatedAt: "2026-12-21"
+---
+
+## The Problem
+
+Many hardware vendors publish their best-maintained I2C sensor drivers in Python (`smbus2`, CircuitPython), while Node-RED excels at visual flow orchestration, dashboards, and downstream cloud integrations.
+
+## What This PoC Demonstrates
+
+`node-accelerometer-python` decouples hardware acquisition into a focused Python service that reads the I2C accelerometer and streams normalized telemetry into Node-RED, combining mature Python hardware drivers with Node-RED's orchestration strengths.
+
+```mermaid
+flowchart LR
+    Sensor["I2C Accelerometer"] -->|smbus / I2C| Py["Python Sensor Service"]
+    Py -->|JSON Stream / IPC| NR["Node-RED Flow"]
+    NR --> Downstream["Dashboards & Downstream Pipelines"]
+```
+
+## Trade-offs Observed
+
+- **Better driver ecosystem**: Leveraging Python hardware libraries avoids fighting native Node.js C++ builds on ARM boards.
+- **Clean failure isolation**: Restarting or upgrading Node-RED flows does not require touching the low-level sensor acquisition loop.
+- **Companion experiment**: Compare with [Node Accelerometer (JavaScript)](/pocs/node-accelerometer-js) when a single-runtime footprint is preferred.

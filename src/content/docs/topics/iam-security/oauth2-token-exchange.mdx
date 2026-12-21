@@ -1,0 +1,61 @@
+---
+title: "OAuth2 Token Exchange & Delegation Patterns"
+summary: "Architectural guide to RFC 8693 token exchange, audience scoping, and controlled impersonation in microservice topologies."
+docKind: "topic"
+topic: "IAM & Security"
+topics:
+  - "IAM & Security"
+  - "Architecture"
+order: 1
+updatedAt: "2026-12-21"
+---
+
+## Why Token Exchange Exists
+
+Passing a single broad user access token through every hop of a microservice mesh creates a classic **confused-deputy and blast-radius** hazard. If Service B is compromised, an attacker holding a wide-audience token can impersonate the caller against Services C, D, and E.
+
+**OAuth2 Token Exchange (RFC 8693)** solves this by letting an authorized intermediate service swap an incoming token for a fresh, narrow-audience token valid only for its intended downstream target.
+
+## Delegation vs. Impersonation
+
+| Pattern | Subject (`sub`) | Actor (`act`) | Typical Use Case |
+| --- | --- | --- | --- |
+| **Delegation** | Original user | Intermediate service | Microservice calling downstream API on user's behalf |
+| **Impersonation** | Target user | None (or admin audit log) | Support/admin operations requiring explicit policy approval |
+
+## Request Flow
+
+```mermaid
+sequenceDiagram
+    participant API as Gateway / Service A
+    participant IdP as Identity Provider (Keycloak)
+    participant Target as Downstream Service B
+
+    API->>IdP: POST /protocol/openid-connect/token
+    Note right of API: grant_type=urn:ietf:params:oauth:grant-type:token-exchange
+    IdP-->>API: New Access Token (aud=service-b, short TTL)
+    API->>Target: Authorization: Bearer <exchanged-token>
+    Target-->>API: 200 OK
+```
+
+## Example Token Exchange Request
+
+```bash
+curl -X POST "https://idp.example.internal/realms/lab/protocol/openid-connect/token" \
+  -H "Content-Type: application/x-www-form-urlencoded" \
+  -d "client_id=service-a" \
+  -d "client_secret=${SERVICE_A_SECRET}" \
+  -d "grant_type=urn:ietf:params:oauth:grant-type:token-exchange" \
+  -d "subject_token=${INCOMING_USER_TOKEN}" \
+  -d "subject_token_type=urn:ietf:params:oauth:token-type:access_token" \
+  -d "requested_token_type=urn:ietf:params:oauth:token-type:access_token" \
+  -d "audience=service-b"
+```
+
+## Practical Hardening Checklist
+
+- **Enforce `aud` validation** at every downstream resource server — otherwise audience narrowing provides no protection.
+- **Keep exchanged token lifetimes short** (60–300 seconds) and avoid issuing refresh tokens during service-to-service exchange.
+- **Restrict exchange policies explicitly** per client pair in your identity provider.
+
+See the hands-on working experiment in [Keycloak Token Exchange & Impersonation](/pocs/poc-keycloak-token-exchange).
