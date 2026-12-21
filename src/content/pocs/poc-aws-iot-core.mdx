@@ -1,0 +1,55 @@
+---
+title: "AWS IoT Core Telemetry & Isolated DocumentDB Pipeline"
+summary: "Terraform-provisioned AWS IoT Core proof of concept ingesting mTLS MQTT temperature readings, firing real-time SNS email alerts, and persisting telemetry into a private DocumentDB cluster inside a NAT-less VPC."
+phase: "liquid"
+topics:
+  - "AWS & IoT"
+  - "Architecture"
+stack:
+  - "AWS IoT Core"
+  - "Terraform"
+  - "AWS Lambda"
+  - "Amazon DocumentDB"
+  - "Amazon SNS"
+  - "Secrets Manager"
+  - "MQTT"
+  - "Python"
+repoUrl: "https://github.com/masalinas/poc-aws-iot-core"
+status: "active"
+relatedDocs:
+  - "/docs/aws-iot/iot-core-vpc-telemetry"
+featured: true
+updatedAt: "2026-12-21"
+---
+
+## The Problem
+
+Building a cloud IoT backend that handles real-time alerting alongside durable telemetry storage often introduces unnecessary network exposure or high idle infrastructure costs — such as making a database publicly accessible or adding a NAT Gateway solely so a VPC-attached Lambda can fetch database credentials.
+
+## What This PoC Demonstrates
+
+`poc-aws-iot-core` provisions a complete, self-contained AWS telemetry architecture using **Terraform** (`eu-west-1` by default) together with a Python MQTT sensor simulator and a packaged Lambda writer:
+
+![AWS IoT Core architecture diagram showing an X.509 MQTT temperature sensor routing via dual IoT SQL rules to Amazon SNS email alerts and a NAT-less private VPC with AWS Lambda, a Secrets Manager VPC Endpoint, and Amazon DocumentDB](../../assets/pocs/poc-aws-iot-core/diagrama_iot.jpeg)
+
+1. **Mutual TLS Device Ingestion**: `sensor/sensor.py` connects to AWS IoT Core over MQTT/TLS (port `8883`) using generated X.509 device certificates (`certs/`) and publishes JSON temperature payloads every 5 seconds to `sensores/temperatura/<device_id>`.
+2. **Dual IoT SQL Rules**:
+   - **Alert rule (`alerta`)**: Evaluates incoming payloads in flight and publishes to **Amazon SNS** (email subscription) whenever `temperatura` exceeds `var.temperature_threshold` (default `40` °C).
+   - **Storage rule (`guardar`)**: Forwards every reading to an **AWS Lambda** function (`lambda/lambda_function.py`) deployed across two private subnets.
+3. **NAT-Less Private VPC Persistence**: The Lambda function sits inside an isolated Multi-AZ VPC with **no NAT Gateway**, retrieves randomly generated DocumentDB credentials privately through a **Secrets Manager VPC Interface Endpoint** (HTTPS `443`), and inserts documents into `iot.lecturas` on **Amazon DocumentDB** (TLS on TCP `27017`).
+
+## Deployment & Verification Highlights
+
+- **Infrastructure & packaging**: `terraform init && terraform apply` creates the VPC, Multi-AZ DocumentDB cluster (~10–15 minutes), Secrets Manager entry (`iot-temp/docdb`), IoT Thing and X.509 certificates, and packages the Linux `x86_64` `pymongo` bundle plus `global-bundle.pem` for Lambda.
+- **Sensor test loop**: Confirm the SNS subscription email, install `sensor/requirements.txt`, and run `$(terraform output -raw sensor_cmd)` to start streaming readings.
+- **Private database inspection**: Because DocumentDB has no public endpoint, readings are verified from inside the VPC using an AWS CloudShell VPC environment or temporary EC2 instance with `mongosh --tls --tlsCAFile global-bundle.pem`.
+- **Clean teardown**: `terraform destroy` tears down every provisioned resource cleanly.
+
+## Key Engineering Trade-offs
+
+- **Warm-container connection reuse**: `lambda_function.py` caches the `MongoClient` at module scope and explicitly disables `retryWrites=False` to match Amazon DocumentDB's MongoDB compatibility layer.
+- **Sensitive data in Terraform state**: Generating device private keys and database passwords inside Terraform writes secrets into state — use an encrypted remote backend outside local experimentation.
+- **Stateless alert firing**: While temperature remains above the threshold, the stateless IoT SQL rule triggers one SNS email per reading; production workloads should add state or cooldown suppression.
+- **Test-friendly teardown flags**: `skip_final_snapshot = true` and `recovery_window_in_days = 0` speed up PoC cleanup and should be tightened before production use.
+
+For a deeper architectural breakdown of mTLS ingestion, NAT-less PrivateLink endpoints, and production hardening, read the companion guide [AWS IoT Core Telemetry & Isolated VPC Persistence Patterns](/docs/aws-iot/iot-core-vpc-telemetry).

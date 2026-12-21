@@ -237,6 +237,16 @@ html.light .astro-code span {
   font-weight: 600;
 }
 
+.prose-lab img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 1.5rem auto;
+  border-radius: 0.75rem;
+  border: 1px solid var(--lc-border);
+  background: var(--lc-bg-elevated);
+}
+
 /* Mermaid diagram container */
 .mermaid-wrapper {
   margin: 1.5rem 0;

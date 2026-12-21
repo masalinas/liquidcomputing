@@ -1,0 +1,116 @@
+---
+title: "AWS IoT Core Telemetry & Isolated VPC Persistence Patterns"
+summary: "Architectural guide to MQTT over mTLS device ingestion, dual IoT SQL rules, NAT-less private VPCs with Secrets Manager Interface Endpoints, and Lambda-to-DocumentDB persistence."
+docKind: "topic"
+topic: "AWS & IoT"
+topics:
+  - "AWS & IoT"
+  - "Architecture"
+order: 1
+updatedAt: "2026-12-21"
+---
+
+## Why Isolate Cloud IoT Ingestion from Persistence
+
+IoT fleets publish continuous, untrusted edge traffic over public networks, while operational telemetry stores and credentials belong strictly inside private network boundaries. Exposing a database publicly or routing every Lambda invocation through a paid NAT Gateway introduces unnecessary attack surface and baseline infrastructure cost.
+
+A clean AWS reference pattern separates **managed public-edge ingestion** (**AWS IoT Core**) from **isolated private-network persistence** (**Lambda + DocumentDB inside a NAT-less VPC**), using **IoT SQL Rules** to fan out real-time alerting independently from storage.
+
+## Network & Security Boundary Pattern
+
+```mermaid
+flowchart LR
+    Device["IoT Device<br/>X.509 mTLS"] -->|"MQTT / TLS (8883)"| IoTCore["AWS IoT Core<br/>Rules Engine"]
+
+    IoTCore -->|"Rule 1: threshold alert"| SNS["Amazon SNS<br/>Email / Downstream"]
+
+    subgraph VPC["Isolated Private VPC (Multi-AZ, No NAT Gateway)"]
+        Lambda["AWS Lambda<br/>Telemetry Writer"]
+        VPCE["VPC Interface Endpoint<br/>Secrets Manager (443)"]
+        DocDB["Amazon DocumentDB<br/>TLS + rs0 (27017)"]
+
+        Lambda -->|"HTTPS (443)"| VPCE
+        Lambda -->|"TLS / TCP (27017)"| DocDB
+    end
+
+    IoTCore -->|"Rule 2: persist all"| Lambda
+```
+
+## Core Architectural Decisions
+
+### 1. Device Authentication with MQTT over mTLS (X.509)
+
+Rather than embedding static IAM access keys on edge devices, register each device as an AWS IoT Thing authenticated with a dedicated **X.509 certificate** over **MQTT/TLS on port 8883**.
+
+- Attach least-privilege IoT policies scoped to the device's own topic hierarchy (e.g., `sensores/temperatura/<device_id>`).
+- Revoke or deactivate individual certificates centrally if a field sensor is lost or compromised without rotating fleet-wide credentials.
+
+### 2. Dual IoT SQL Rules for Fan-Out
+
+AWS IoT Core's Rules Engine evaluates incoming JSON payloads in flight before invoking downstream services, removing the need for an always-on broker consumer just to route messages:
+
+| Rule Pattern | Filter / Query | Target | Purpose |
+| --- | --- | --- | --- |
+| **Threshold Alerting** | `SELECT * FROM 'sensores/temperatura/+' WHERE temperatura > 40` | Amazon SNS | Immediate out-of-band notification when readings cross safety limits |
+| **Full Persistence** | `SELECT * FROM 'sensores/temperatura/+'` | AWS Lambda | Durable historical capture of every reading for querying and analysis |
+
+Because the rules execute independently, a transient database slowdown does not block urgent threshold alerts, and adding new consumers (such as Kinesis Firehose or EventBridge) requires zero firmware changes.
+
+### 3. NAT-Less Private VPC with Secrets Manager Interface Endpoints
+
+When a Lambda function attaches to private VPC subnets to reach **Amazon DocumentDB**, it loses default outbound internet access. Instead of provisioning a NAT Gateway just to call AWS APIs:
+
+1. Deploy **two private subnets across distinct Availability Zones** (Multi-AZ) with no internet route.
+2. Add an **AWS PrivateLink VPC Interface Endpoint** for `com.amazonaws.<region>.secretsmanager`.
+3. Restrict the Lambda security group to strictly two egress paths: **TCP `27017`** to the DocumentDB security group and **HTTPS `443`** to the VPC endpoint security group.
+
+This keeps database credentials off environment variables while eliminating NAT Gateway hourly and data-processing charges.
+
+### 4. Lambda Warm-Container Connections to DocumentDB
+
+Opening a fresh TLS database connection and fetching secrets on every IoT message adds latency and quickly exhausts connection limits under bursty telemetry. Reuse the MongoDB/DocumentDB client across warm invocations by caching it at module scope:
+
+```python
+import json
+import os
+import boto3
+from pymongo import MongoClient
+
+_collection = None
+
+def get_collection():
+    global _collection
+    if _collection is None:
+        secret = json.loads(
+            boto3.client("secretsmanager")
+            .get_secret_value(SecretId=os.environ["SECRET_ID"])["SecretString"]
+        )
+        client = MongoClient(
+            host=os.environ["DOCDB_HOST"],
+            port=27017,
+            username=secret["username"],
+            password=secret["password"],
+            tls=True,
+            tlsCAFile="/var/task/global-bundle.pem",
+            replicaSet="rs0",
+            readPreference="secondaryPreferred",
+            retryWrites=False,  # Required for Amazon DocumentDB compatibility
+            serverSelectionTimeoutMS=5000,
+        )
+        _collection = client["iot"]["lecturas"]
+    return _collection
+```
+
+Key DocumentDB-specific details:
+- Bundle AWS's `global-bundle.pem` CA certificate inside the deployment artifact and enforce `tls=True`.
+- Explicitly set `retryWrites=False`, as Amazon DocumentDB does not support MongoDB retryable writes.
+
+## Production Hardening Checklist
+
+- **Protect Terraform state**: Provisioning IoT certificates and random database passwords in Terraform writes sensitive values into state. Always use an encrypted remote backend (e.g., S3 with KMS encryption and state locking) and restrict IAM access.
+- **Add alert cooldown / deduplication**: A stateless IoT SQL rule fires an SNS notification on every single reading above the threshold. Introduce state tracking (such as DynamoDB + Step Functions or a stateful alerting Lambda) to suppress alert storms.
+- **Enable safe deletion defaults**: Disable `skip_final_snapshot` and configure a non-zero `recovery_window_in_days` on Secrets Manager before moving beyond experimentation.
+- **Control fleet-scale concurrency**: Configure Lambda reserved concurrency and an SQS dead-letter queue (or IoT rule error action) so sudden telemetry spikes cannot overwhelm DocumentDB connection pools.
+- **Use private admin access for diagnostics**: Inspect DocumentDB exclusively from inside the VPC via an AWS CloudShell VPC environment or an SSM-managed bastion — never attach public IPs.
+
+Explore the hands-on Terraform implementation of this architecture in [AWS IoT Core Telemetry & Isolated DocumentDB Pipeline](/pocs/poc-aws-iot-core).
