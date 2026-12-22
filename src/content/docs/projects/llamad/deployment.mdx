@@ -1,0 +1,191 @@
+---
+title: "Llamad Deployment Guide"
+summary: "End-to-end Docker Compose, multi-CUDA image publishing, and bare-metal deployment guide for Llamad coordinator and GPU worker nodes."
+docKind: "project"
+projectSlug: "llamad"
+topics:
+  - "AI & Deep Learning"
+  - "Architecture"
+order: 1
+updatedAt: "2026-12-22"
+---
+
+## Host Prerequisites
+
+### For Docker Compose Deployment (Recommended)
+
+- **Docker Engine** and **Docker Compose v2**
+- **NVIDIA Container Toolkit** configured on every NVIDIA GPU host
+- **NVIDIA Linux driver** matching your chosen `llamad-server` CUDA image tag:
+
+| Image Tag | Minimum Driver | Supported GPU Architectures |
+| --- | --- | --- |
+| `cuda12.8` (or `latest`) | `>= 570` | Native RTX 5090 / Blackwell (`sm_120`) + `sm_75..90` |
+| `cuda12.4` | `>= 550` | Ampere / Ada / Turing (`sm_75..90`) |
+
+### For Bare-Metal Deployment
+
+- NVIDIA Linux hosts with working driver (`nvidia-smi` / NVML) and compiled `llama.cpp` binaries (`llama-server` and `rpc-server`)
+- **Python 3.11+** and **`uv`** for `llamad-server`
+- **Node.js 20+** and **`npm`** for `llamad-portal`
+
+## Deployment Topology
+
+Both Docker Compose profiles run with `network_mode: host` so `llama-server`, `rpc-server`, the coordinator API, and Nginx SSE proxying bind directly to host ports without container NAT overhead:
+
+```mermaid
+flowchart LR
+    subgraph CoordHost["Coordinator Host (--profile coordinator)"]
+        Portal["llamad-portal (Nginx)<br/>:5173"] -->|"/api/* (unbuffered SSE)"| Coord["llamad-coordinator<br/>FastAPI :8080 + SQLite"]
+        Coord --> LocalLlama["llama-server<br/>Inference Port"]
+    end
+
+    subgraph WorkerHost["Remote GPU Worker Host (--profile agent)"]
+        Agent["llamad-agent<br/>FastAPI :9090"] -->|"Start / Stop / Logs"| RPC["rpc-server<br/>TCP :50052"]
+    end
+
+    Coord <-->|"Bearer /agent/v1/*"| Agent
+    LocalLlama <-->|"RPC Tensor Offload :50052"| RPC
+```
+
+## 1. Configure `.env`
+
+Start from the template in `llamad-store/deploy/.env.example`:
+
+```bash
+cd llamad-store/deploy
+cp .env.example .env
+```
+
+Key environment variables to configure before starting the cluster:
+
+```dotenv
+# Docker Hub namespace / username (required)
+DOCKERHUB_NAMESPACE=youruser
+
+# Server CUDA variant: cuda12.8 (drivers >= 570) or cuda12.4 (drivers >= 550)
+LLAMAD_SERVER_TAG=cuda12.8
+LLAMAD_PORTAL_TAG=latest
+
+# Shared Bearer token between coordinator and remote GPU agents (required)
+AGENT_TOKEN=replace-with-strong-shared-secret
+
+# Coordinator & Portal settings (profile: coordinator)
+COORDINATOR_HOST=0.0.0.0
+COORDINATOR_PORT=8080
+PORTAL_PORT=5173
+DATA_DIR=./data
+OLLAMA_MODELS_DIR=/usr/share/ollama/.ollama/models
+GGUF_MODELS_DIRS=
+POLL_INTERVAL_SECONDS=2.5
+
+# GPU Node Agent & RPC settings (profile: agent / local RPC)
+AGENT_HOST=0.0.0.0
+AGENT_PORT=9090
+RPC_SERVER_HOST=0.0.0.0
+RPC_SERVER_PORT=50052
+```
+
+> **Extra GGUF directories:** If you set `GGUF_MODELS_DIRS` in `.env`, add the matching read-only bind mount (for example `- /path/to/gguf:/path/to/gguf:ro`) under `llamad-coordinator.volumes` in `llamad-store/deploy/compose.yaml`.
+
+## 2. Deploy with Docker Compose
+
+### Coordinator Host (`llamad-coordinator` + `llamad-portal`)
+
+Run on the primary host where your Ollama/GGUF models reside:
+
+```bash
+cd llamad-store/deploy
+docker compose --profile coordinator pull
+docker compose --profile coordinator up -d
+```
+
+Once running, open the Web Operator Portal at `http://<coordinator-host>:5173`. Persistent cluster state and saved presets are stored in `${DATA_DIR}/llamad.db` (mapped to `/app/data/llamad.db`).
+
+### Remote GPU Worker Hosts (`llamad-agent` + `rpc-server`)
+
+Copy `llamad-store/deploy/compose.yaml` and your `.env` (using the same `AGENT_TOKEN`, and picking `cuda12.8` or `cuda12.4` per host driver) to each remote GPU node, then run:
+
+```bash
+docker compose --profile agent pull
+docker compose --profile agent up -d
+```
+
+This starts `llamad-agent` on port `9090` and manages `rpc-server` on port `50052` with full GPU access via the NVIDIA runtime.
+
+## 3. Building & Publishing Custom Images
+
+### Local Build / Push (`publish.sh`)
+
+To build images locally or publish to your own Docker Hub namespace:
+
+```bash
+docker login
+cd llamad-store/deploy
+./publish.sh --namespace <youruser>
+```
+
+Common flags:
+- `--auto`: auto-detects the local CUDA driver version and GPU compute capability via `nvidia-smi`.
+- `--version 0.1.0`: publishes versioned tags (`:0.1.0`, `:0.1.0-cuda12.8`, `:0.1.0-cuda12.4`).
+- `--cuda-variants cuda12.8`: builds and pushes only the specified CUDA variant.
+- `--server-only` / `--portal-only`: targets a single image.
+- `--no-push`: builds locally without pushing to a registry.
+
+### GitHub Actions CI/CD
+
+Both `llamad-server` and `llamad-portal` ship with `.github/workflows/docker-publish.yml`. Configure `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` as repository secrets; workflows trigger automatically on `v*` git tags or manual `workflow_dispatch`.
+
+## 4. Bare-Metal Setup (Without Docker)
+
+If you prefer running directly on Linux hosts with precompiled `llama.cpp` binaries:
+
+### Start the GPU Node Agent (remote worker)
+
+```bash
+cd llamad-server
+uv sync
+
+AGENT_TOKEN="my-cluster-secret-token" \
+RPC_SERVER_BIN="/path/to/build/bin/rpc-server" \
+RPC_SERVER_HOST="0.0.0.0" \
+RPC_SERVER_PORT=50052 \
+uv run llamad-agent --host 0.0.0.0 --port 9090
+```
+
+### Start the Coordinator (primary host)
+
+```bash
+cd llamad-server
+uv sync --extra dev
+
+AGENT_TOKEN="my-cluster-secret-token" \
+LLAMA_SERVER_BIN="/path/to/build/bin/llama-server" \
+RPC_SERVER_BIN="/path/to/build/bin/rpc-server" \
+OLLAMA_MODELS_DIR="/usr/share/ollama/.ollama/models" \
+GGUF_MODELS_DIRS="/path/to/gguf-models" \
+DB_PATH="./data/llamad.db" \
+uv run llamad-coordinator --host 0.0.0.0 --port 8080
+```
+
+### Start the Web Portal
+
+```bash
+cd llamad-portal
+npm install
+npm run dev
+```
+
+Vite proxies `/api/*` to `http://localhost:8080` by default (override with `VITE_API_BASE_URL=http://<host>:8080` when targeting a remote coordinator).
+
+## 5. Verification & Operational Security
+
+1. **Register GPU nodes**: Open the **GPU Nodes** view (`:5173`), add each remote worker (`host`, agent port `9090`, RPC port `50052`), and confirm live VRAM/temperature telemetry updates over SSE.
+2. **Start `rpc-server` & scan models**: Start `rpc-server` on remote workers from the UI, then scan **Models** to confirm Ollama blobs and GGUF allowlisted paths appear.
+3. **Preview before launching**: Use the **Deployment Form** to tune `-ts` tensor-split ratios and inspect the generated command via `POST /api/v1/deployments/preview-command` before launching `llama-server`.
+4. **Security boundaries**:
+   - Never expose `:9090` (`llamad-agent`) or `:50052` (`rpc-server`) to untrusted networks; keep worker traffic on a private LAN or VPN.
+   - Always replace the default `AGENT_TOKEN=changeme` with a high-entropy secret.
+   - Both binaries (`LLAMA_SERVER_BIN`, `RPC_SERVER_BIN`) are pinned locally via environment variables and invoked without a shell (`create_subprocess_exec`), preventing arbitrary command injection over HTTP.
+
+Return to the [Llamad Product Overview](/products/llamad) for architecture highlights and interface screenshots.

@@ -1,0 +1,128 @@
+---
+title: "Llamad"
+summary: "Distributed GPU cluster control plane for llama.cpp (llama-server and rpc-server) providing web orchestration, live NVIDIA VRAM telemetry, proportional tensor-split controls, and multi-CUDA Docker delivery."
+phase: "solid"
+topics:
+  - "AI & Deep Learning"
+  - "Architecture"
+stack:
+  - "llama.cpp"
+  - "Python"
+  - "FastAPI"
+  - "React"
+  - "TypeScript"
+  - "SQLite"
+  - "NVIDIA CUDA"
+  - "Docker"
+  - "OpenAPI"
+repoUrl: "https://github.com/masalinas/llamad"
+status: "stable"
+relatedDocs:
+  - "/docs/projects/llamad/deployment"
+featured: true
+updatedAt: "2026-12-22"
+---
+
+## Overview
+
+Running large quantized LLMs (such as 70B models) across multiple NVIDIA Linux hosts with `llama.cpp` (`rpc-server` + `llama-server`) normally means assembling long, error-prone CLI invocations (`-m`, `--rpc`, `-ngl`, `-sm`, `-ts`, `-c`, `-fa`, `-ctk`, `-ctv`) with no centralized visibility into per-node VRAM or process health.
+
+**Llamad** wraps distributed `llama.cpp` inference in a structured, contract-first control plane: a FastAPI coordinator, lightweight GPU node agents, a React operator portal with real-time Server-Sent Events (SSE), and self-contained multi-CUDA Docker images.
+
+![Llamad platform architecture showing the React Web Operator Portal, FastAPI Cluster Coordinator with SQLite and llama-server, and authenticated NVIDIA GPU Worker Nodes running llamad-agent and rpc-server](../../assets/products/llamad/llamad-overview.png)
+
+## Control Plane Architecture
+
+The platform is cleanly decoupled into three components governed by an authoritative **OpenAPI 3.1.0** contract and **OpenSpec** specifications:
+
+1. **`llamad-store` (Contract & Governance):** Authoritative REST + SSE specification (`contracts/openapi.yaml`), four durable OpenSpec capabilities (`cluster-rest-api`, `gpu-node-agent`, `cluster-web-portal`, `container-delivery`), profile-based Docker Compose bundle (`deploy/compose.yaml`), and a deterministic A4 technical manual (`docs/doc-tech.pdf`).
+2. **`llamad-server` (Coordinator + GPU Agent):** A single Python 3.11+ / FastAPI package exposing both `llamad-coordinator` (`:8080`) and `llamad-agent` (`:9090`), backed by SQLite for cluster inventory and presets.
+3. **`llamad-portal` (Web Operator Portal):** React 19 + TypeScript + Vite + Tailwind CSS SPA served behind Nginx with unbuffered SSE proxying (`proxy_buffering off`) and four operator views: **GPU Nodes**, **Deployments**, **Models**, and **Presets**.
+
+```mermaid
+flowchart LR
+    Operator["Web Operator Portal<br/>React 19 + Nginx SSE"] <-->|"REST /api/v1/* + SSE"| Coord["Cluster Coordinator<br/>FastAPI :8080 + SQLite"]
+    Coord -->|"No-shell argv + /health"| Llama["llama-server<br/>Inference Host"]
+    Coord <-->|"Bearer /agent/v1/*"| Agent["GPU Node Agent<br/>FastAPI :9090 + pynvml"]
+    Llama <-->|"RPC TCP :50052"| RPC["rpc-server<br/>Remote NVIDIA GPU"]
+    Agent -->|"Start / Stop / Logs"| RPC
+```
+
+## Key Capabilities
+
+- **Live NVIDIA GPU Telemetry & Remote RPC Lifecycle:** Each worker agent streams VRAM usage, temperature, and GPU utilization via `pynvml` (with `nvidia-smi` CSV fallback) over SSE (`node.metrics`), while exposing idempotent start/stop/restart controls and ring-buffered log streams for `rpc-server`.
+- **Visual Tensor Split & Command Preview:** Operators configure proportional `-ts` layer splits visually across cluster GPUs, inspect the exact validated command via `POST /api/v1/deployments/preview-command`, and save reusable profiles as SQLite presets.
+- **Ollama & GGUF Model Discovery:** Automatically resolves Ollama manifests/blobs (`sha256-*`) alongside allowlisted `.gguf` directories on disk, preventing arbitrary filesystem path injection.
+- **Hardened Process Execution:** Launches `llama-server` and `rpc-server` strictly via shell-free `asyncio.create_subprocess_exec`, prevents port collisions (`409 PORT_IN_USE`), tracks multi-GPU model loading via `/health` (`503 -> 200`), pins `RPC_SERVER_BIN` locally via environment variable, and secures coordinator-to-agent calls with constant-time Bearer token checks.
+- **Self-Contained Multi-CUDA Delivery:** Parameterized Docker builds (`:cuda12.8` for Blackwell and `:cuda12.4` for Ampere/Ada, plus host auto-detection in `build.sh`) guarantee coordinator and workers run the exact same pinned `llama.cpp` tag.
+
+## Interface Screenshots
+
+### Cluster Nodes & Live GPU Telemetry
+
+Monitor every local and remote NVIDIA host, inspect real-time VRAM usage, temperature, and utilization streamed via SSE, and start or stop `rpc-server` directly from the dashboard.
+
+![Llamad Cluster Nodes view showing registered NVIDIA hosts, live GPU VRAM telemetry, and rpc-server status](../../assets/products/llamad/cluster_nodes.png)
+
+### Registering a GPU Node
+
+Add local or remote NVIDIA Linux workers with host, agent port, and RPC port settings.
+
+![Llamad Node registration form for configuring local or remote GPU worker hosts](../../assets/products/llamad/node_form.png)
+
+### Model Catalog (Ollama & GGUF)
+
+Inspect discovered Ollama manifests/blobs (`sha256-*`) and allowlisted `.gguf` files available for cluster deployments.
+
+![Llamad Models view listing resolved Ollama manifests and local GGUF model files](../../assets/products/llamad/models.png)
+
+### Deployment Configuration & Tensor Split
+
+Select target GPU nodes, adjust proportional tensor split (`-ts`) ratios visually, and preview the exact validated `llama-server` command before launch.
+
+![Llamad Deployment form with GPU selection, proportional tensor-split sliders, and live command preview](../../assets/products/llamad/deployment_form.png)
+
+### Active Deployments & Live Logs
+
+Track model loading (`503 -> 200` `/health` polling), manage lifecycle actions, and open real-time SSE log drawers.
+
+![Llamad Deployments list displaying running llama-server instances, ports, status badges, and lifecycle controls](../../assets/products/llamad/deployments.png)
+
+### Reusable Presets
+
+Save and reuse validated multi-GPU deployment configurations persisted in SQLite.
+
+![Llamad Presets view showing saved reusable multi-GPU deployment profiles](../../assets/products/llamad/presets.png)
+
+### Llama Web CLI
+
+Interact with deployed models directly from the integrated browser interface.
+
+![Llamad integrated Llama Web CLI interface connected to a deployed model](../../assets/products/llamad/ollama_web_cli.png)
+
+## Quick Deployment (Docker Compose)
+
+With Docker Engine, Compose v2, and the NVIDIA Container Toolkit installed on each GPU host:
+
+```bash
+cd llamad-store/deploy
+cp .env.example .env
+# Configure DOCKERHUB_NAMESPACE, AGENT_TOKEN, and LLAMAD_SERVER_TAG (cuda12.8 or cuda12.4)
+
+# Coordinator host (llamad-coordinator + llamad-portal)
+docker compose --profile coordinator pull
+docker compose --profile coordinator up -d
+
+# Each remote NVIDIA GPU worker host (llamad-agent + rpc-server)
+docker compose --profile agent pull
+docker compose --profile agent up -d
+```
+
+For full environment configuration, CUDA driver compatibility (`cuda12.8` vs. `cuda12.4`), custom image publishing (`publish.sh` / CI), and bare-metal setup, see the [Llamad Deployment Guide](/docs/projects/llamad/deployment).
+
+## Contract Parity & Verification
+
+Every layer ships with automated verification:
+- **Backend (`llamad-server`):** Pytest suite validating OpenAPI schema parity, SQLite state reconciliation, Ollama/GGUF scanning, NVIDIA telemetry, and coordinator-to-agent end-to-end flows.
+- **Frontend (`llamad-portal`):** Vitest + React Testing Library suite covering views, hooks, and production bundle checks.
+- **Specs (`llamad-store`):** `openspec validate --specs` enforcing contract compliance across all four master capabilities.
