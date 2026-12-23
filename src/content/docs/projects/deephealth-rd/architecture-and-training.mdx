@@ -1,0 +1,112 @@
+---
+title: "DeepHealth RD Architecture & Training"
+summary: "Technical reference covering the five-level diabetic retinopathy grading scale, TensorFlow Inception v3 299x299 inference pipeline, IBM LoopBack 3 REST contract, and Angular 7 Material web client."
+docKind: "project"
+projectSlug: "deephealth-rd"
+topics:
+  - "AI & Deep Learning"
+order: 1
+updatedAt: "2026-12-23"
+---
+
+## Repository Map
+
+DeepHealth RD establishes the three-repository microservice layout later reused in [DeepHealth Pneumonia](/pocs/deephealth-pneumonia):
+
+| Repository | Role | Core Technologies |
+| --- | --- | --- |
+| [`deephealth-rd-model`](https://github.com/masalinas/deephealth-rd-model) | Retinal fundus dataset preparation, Inception v3 transfer learning, and project documentation | Python 3, TensorFlow, Inception v3 |
+| [`deephealth-rd-api`](https://github.com/masalinas/deephealth-rd-api) | REST API exposing file upload (`Container`) and inference (`Retinopathy.predict`) backed by a frozen TensorFlow graph | Node.js, IBM LoopBack 3, `loopback-component-storage`, Python 3 |
+| [`deephealth-rd-ui`](https://github.com/masalinas/deephealth-rd-ui) | Single-page diagnostic client displaying uploaded fundus photographs alongside 5-class probability bar charts | Angular 7, Angular Material, Chart.js 2.8 (`ng2-charts`), LoopBack SDK |
+
+## Clinical Input & Five-Class Grading Scale
+
+DeepHealth RD evaluates color retinal fundus photographs (such as wide-field macula and optic-disc views) and outputs normalized probabilities across five diabetic retinopathy severity grades:
+
+| Grade | Display Label | Model Label Key |
+| --- | --- | --- |
+| `0` | No DR | `no_dr` |
+| `1` | Mild | `mild` |
+| `2` | Moderate | `moderate` |
+| `3` | Severe | `severe` |
+| `4` | Proliferative DR | `proliferative` |
+
+![Representative Proliferative Diabetic Retinopathy (RDP) retinal fundus image showing vascular lesions and neovascularization](../../../../assets/pocs/deephealth-rd/fundus-proliferative-dr.webp)
+
+## TensorFlow Inception v3 Inference Pipeline
+
+The backend packages the retrained model under `trained-model/` (`output_graph.pb`, `output_labels.txt`, and `label_image.py`). On each inference call, `label_image.py` prepares the uploaded image tensor and executes a single forward pass:
+
+1. **Image Decoding:** Reads the uploaded file via `tf.read_file` and decodes 3-channel RGB pixels (`.png`, `.gif`, `.bmp`, or default `.jpg`/`.jpeg`).
+2. **Spatial Resizing & Normalization:** Casts to `tf.float32`, expands batch dimension (`[1, H, W, 3]`), resizes bilinearly to **`299 x 299`** (Inception v3 native input resolution), and scales pixel intensities with `(pixel - 0) / 255`.
+3. **Graph Execution:** Loads `output_graph.pb` into a `tf.Graph`, feeds the tensor into `import/Placeholder`, evaluates `import/final_result`, and prints the top-5 sorted `<label> <probability>` lines to stdout.
+
+```bash
+python3 ./trained-model/label_image.py \
+  --graph=./trained-model/output_graph.pb \
+  --labels=./trained-model/output_labels.txt \
+  --input_layer=Placeholder \
+  --output_layer=final_result \
+  --image=./server/storage/temp/<imageName>
+```
+
+## Backend REST Contract (`deephealth-rd-api`)
+
+`deephealth-rd-api` runs on **IBM LoopBack 3** (`server/server.js`) with two public models declared in `server/model-config.json`:
+
+| Model | Endpoint | Datasource / Behavior |
+| --- | --- | --- |
+| `Container` | `POST /api/containers/temp/upload` | Backed by `loopback-component-storage` (`provider: "filesystem"`, `root: "./server/storage"`) for multipart image upload. |
+| `Retinopathy` | `GET /api/Retinopathies/predict?imageName=<name>` | Custom remote method (`common/models/retinopathy.js`) invoking `label_image.py`, parsing stdout into `{ prediction: { no_dr, mild, moderate, severe, proliferative } }`, and removing the temporary file with `fs.unlink`. |
+
+### JSON Response Shape
+
+```json
+{
+  "prediction": {
+    "no_dr": 0.0214,
+    "mild": 0.0432,
+    "moderate": 0.0891,
+    "severe": 0.1463,
+    "proliferative": 0.7000
+  }
+}
+```
+
+## Frontend Upload & Visualization Flow (`deephealth-rd-ui`)
+
+`AppComponent` (`src/app/app.component.ts` and `src/app/app.component.html`) coordinates local preview, upload, inference, and Chart.js rendering using the auto-generated LoopBack TypeScript client (`RetinopathyApi`):
+
+```mermaid
+sequenceDiagram
+    participant User as Clinician
+    participant UI as Angular 7 UI (AppComponent)
+    participant API as LoopBack 3 API
+    participant Py as label_image.py (TensorFlow)
+
+    User->>UI: Select retinal fundus image
+    UI->>UI: FileReader client-side preview
+    User->>UI: Upload queued file (mat-file-upload)
+    UI->>API: POST /api/containers/temp/upload
+    API-->>UI: HTTP 200 OK
+    UI->>UI: Show mat-progress-spinner
+    UI->>API: GET /api/Retinopathies/predict?imageName=...
+    API->>Py: exec python3 label_image.py (299x299 Inception v3)
+    Py-->>API: Top-5 class probability lines
+    API->>API: Parse JSON + fs.unlink(tempImage)
+    API-->>UI: { prediction: { no_dr, mild, moderate, severe, proliferative } }
+    UI->>UI: Hide spinner, update 5-bar Chart.js canvas & clear queue
+```
+
+## Evolution Into DeepHealth Pneumonia
+
+Because the storage container, LoopBack remote method bridge, frozen Inception v3 graph contract (`output_graph.pb` + `output_labels.txt`), and two-column image-plus-chart UI were decoupled from the specific clinical labels, the exact same pattern was later adapted into **[DeepHealth Pneumonia](/pocs/deephealth-pneumonia)**:
+
+- **Clinical task:** Shifted from 5-class retinal fundus grading (`0`–`4`) to 3-class chest X-ray pneumonia triage (`No Pneumonia`, `Bacterial Pneumonia`, `Viral Pneumonia`).
+- **Frontend stack:** Upgraded from Angular 7 + Angular Material (`ng2-charts`) to Angular 8 + Bootstrap 4.
+- **Outcome:** The chest X-ray adaptation went on to win the **Saturdays.AI COVID-19 AI Challenge** (2020).
+
+## Related References
+
+- **PoC Overview:** [DeepHealth RD (Diabetic Retinopathy)](/pocs/deephealth-rd)
+- **Successor PoC:** [DeepHealth Pneumonia](/pocs/deephealth-pneumonia) and [DeepHealth Pneumonia Architecture & Training](/docs/projects/deephealth-pneumonia/architecture-and-training)

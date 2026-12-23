@@ -1,0 +1,79 @@
+---
+title: "DeepHealth RD (Diabetic Retinopathy)"
+summary: "Foundational three-repository deep learning proof of concept grading retinal fundus photographs across five diabetic retinopathy severity levels using TensorFlow Inception v3 transfer learning, an IBM LoopBack 3 REST bridge, and an Angular 7 Material UI."
+phase: "liquid"
+topics:
+  - "AI & Deep Learning"
+stack:
+  - "TensorFlow"
+  - "Inception v3"
+  - "Python"
+  - "Node.js"
+  - "IBM LoopBack 3"
+  - "Angular 7"
+  - "Angular Material"
+  - "Chart.js"
+repositories:
+  - label: "Model & Docs"
+    url: "https://github.com/masalinas/deephealth-rd-model"
+    role: "Retinal fundus dataset preparation, Inception v3 transfer learning model, and project documentation"
+  - label: "Backend API"
+    url: "https://github.com/masalinas/deephealth-rd-api"
+    role: "IBM LoopBack 3 REST service with filesystem upload storage and Python TensorFlow inference bridge"
+  - label: "Web UI"
+    url: "https://github.com/masalinas/deephealth-rd-ui"
+    role: "Angular 7 + Angular Material + Chart.js diagnostic web interface"
+status: "stable"
+relatedDocs:
+  - "/docs/projects/deephealth-rd/architecture-and-training"
+featured: false
+updatedAt: "2026-12-23"
+---
+
+> **Architectural Lineage:** **DeepHealth RD** is the foundational medical-imaging proof of concept whose transfer-learning workflow and three-repository microservice architecture later served as the blueprint for [DeepHealth Pneumonia](/pocs/deephealth-pneumonia), which adapted the same stack to chest X-ray screening and won the Saturdays.AI COVID-19 AI Challenge.
+
+## The Problem
+
+Diabetic retinopathy is a leading cause of preventable blindness, yet grading retinal fundus photographs manually requires specialized ophthalmological review at scale. Early screening workflows benefit from lightweight decision-support tools capable of scoring fundus images across standard clinical severity levels directly from a web browser.
+
+## What This PoC Demonstrates
+
+**DeepHealth RD** organizes retinal fundus image classification into three cleanly decoupled repositories covering training, REST inference serving, and browser visualization:
+
+```mermaid
+flowchart LR
+    Clinician["Clinician Browser"] --> UI["deephealth-rd-ui<br/>Angular 7 + Material + Chart.js"]
+    UI -->|"1. POST /api/containers/temp/upload"| API["deephealth-rd-api<br/>Node.js + IBM LoopBack 3"]
+    UI -->|"2. GET /api/Retinopathies/predict?imageName=..."| API
+    API -->|"3. child_process.exec -> label_image.py"| TF["Frozen TensorFlow Graph<br/>Inception v3 (299x299, 5 classes)"]
+    ModelRepo["deephealth-rd-model<br/>Inception v3 Transfer Learning"] -.->|"Exports output_graph.pb & output_labels.txt"| TF
+    TF -->|"4. Top-5 Class Probabilities"| API
+    API -->|"5. JSON Scores + fs.unlink temp file"| UI
+```
+
+1. **Model & Documentation ([`deephealth-rd-model`](https://github.com/masalinas/deephealth-rd-model)):** Retrains **Google Inception v3** via TensorFlow transfer learning on retinal fundus photography (`299x299` normalized RGB tensors), exporting a frozen protobuf graph (`output_graph.pb`) and five ordered class labels (`output_labels.txt`).
+2. **Inference Backend ([`deephealth-rd-api`](https://github.com/masalinas/deephealth-rd-api)):** Built on **IBM LoopBack 3** with `loopback-component-storage` and `loopback-component-explorer`. Exposes a `Container` upload endpoint storing images briefly under `./server/storage/temp/` and a `Retinopathy.predict` remote method that invokes `trained-model/label_image.py`, parses stdout probability scores into structured JSON, and immediately deletes the temporary upload (`fs.unlink`).
+3. **Diagnostic Web Interface ([`deephealth-rd-ui`](https://github.com/masalinas/deephealth-rd-ui)):** Built with **Angular 7**, **Angular Material** (`mat-grid-list`, `mat-progress-spinner`, `angular-material-fileupload`), **Chart.js 2.8 (`ng2-charts`)**, and a LoopBack-generated TypeScript SDK (`RetinopathyApi`). Displays the uploaded fundus photograph side-by-side with a five-bar probability distribution chart.
+
+## Five-Level Clinical Grading Scale
+
+The classifier scores each retinal fundus image across the standard five-point diabetic retinopathy scale (`0`–`4`):
+
+| Grade | UI Label | Output Key (`output_labels.txt`) |
+| --- | --- | --- |
+| `0` | **No DR** | `no_dr` |
+| `1` | **Mild** | `mild` |
+| `2` | **Moderate** | `moderate` |
+| `3` | **Severe** | `severe` |
+| `4` | **Proliferative DR** | `proliferative` |
+
+![Wide-field retinal fundus photograph illustrating Proliferative Diabetic Retinopathy (RDP) representative of the images processed by DeepHealth RD](../../assets/pocs/deephealth-rd/fundus-proliferative-dr.webp)
+
+## Key Engineering Trade-offs
+
+- **Per-request Python execution vs. resident model server:** Invoking `python3 label_image.py` via `child_process.exec` keeps idle memory near zero on small PoC hosts and isolates TensorFlow crashes from the Node.js event loop, at the cost of cold-loading `output_graph.pb` on every prediction. Moving beyond PoC scale calls for a persistent TensorFlow Serving or FastAPI/Python worker process.
+- **Ephemeral file handling:** Deleting each uploaded fundus image immediately via `fs.unlink` right after prediction avoids accumulating sensitive medical imagery on local disk.
+- **Command boundary hardening:** Passing `imageName` into a shell string (`child_process.exec`) is acceptable only inside controlled PoC demos; production deployments must switch to parameterized `execFile` argument arrays and strict server-generated filenames (UUIDs) to prevent path traversal or shell injection.
+- **Research prototype boundary:** As a technical proof of concept demonstrating multi-class transfer learning and web delivery, DeepHealth RD is designed for exploration and architectural validation rather than clinical diagnosis.
+
+For the full REST contract, TensorFlow `label_image.py` tensor pipeline (`Placeholder` -> `final_result`), and Angular 7 upload-to-chart request sequence, read the companion reference [DeepHealth RD Architecture & Training](/docs/projects/deephealth-rd/architecture-and-training).
