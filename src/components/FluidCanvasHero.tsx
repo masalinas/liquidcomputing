@@ -350,8 +350,8 @@ export default function FluidCanvasHero({
           </h1>
 
           <p className="mb-6 text-base leading-relaxed sm:text-lg" style={{ color: 'var(--lc-text-muted)' }}>
-            An independent technical knowledge lab turning raw engineering hypotheses into working
-            proofs of concept, structured documentation, and reusable open-source packages.
+            An independent technology think tank and engineering lab turning raw hypotheses into
+            working proofs of concept, structured documentation, and reusable open-source packages.
           </p>
 
           <div className="flex flex-wrap items-center gap-3">
