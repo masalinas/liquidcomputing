@@ -12,6 +12,12 @@ export interface DocSummary {
   topics: string[];
 }
 
+export interface CatalogRepository {
+  label: string;
+  url: string;
+  role?: string;
+}
+
 export interface RawCatalogEntry {
   slug: string;
   title: string;
@@ -20,10 +26,23 @@ export interface RawCatalogEntry {
   topics: string[];
   stack: string[];
   repoUrl?: string;
+  repositories?: CatalogRepository[];
   status: 'draft' | 'active' | 'stable' | 'archived';
   relatedDocs: string[];
   featured: boolean;
   updatedAt?: string;
+}
+
+export function getEntryRepositories(
+  entry: Pick<RawCatalogEntry, 'repoUrl' | 'repositories'>,
+): CatalogRepository[] {
+  if (entry.repositories && entry.repositories.length > 0) {
+    return entry.repositories;
+  }
+  if (entry.repoUrl) {
+    return [{ label: 'GitHub', url: entry.repoUrl }];
+  }
+  return [];
 }
 
 export interface LabEntry extends RawCatalogEntry {

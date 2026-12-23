@@ -1,4 +1,4 @@
-import { PHASE_META, type LabEntry, type LabPhase } from '../lib/catalog-core';
+import { getEntryRepositories, PHASE_META, type LabEntry, type LabPhase } from '../lib/catalog-core';
 
 interface LabIndexProps {
   entries: LabEntry[];
@@ -191,6 +191,7 @@ export default function LabIndex({
               <tbody>
                 {filtered.map((entry) => {
                   const meta = PHASE_META[entry.phase];
+                  const repositories = getEntryRepositories(entry);
                   return (
                     <tr
                       key={`${entry.phase}-${entry.slug}`}
@@ -277,15 +278,25 @@ export default function LabIndex({
                           >
                             Read &rarr;
                           </a>
-                          {entry.repoUrl && (
+                          {repositories.length === 1 && (
                             <a
-                              href={entry.repoUrl}
+                              href={repositories[0].url}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="font-mono text-[11px] hover:underline"
                               style={{ color: 'var(--lc-text-muted)' }}
                             >
                               GitHub &#8599;
+                            </a>
+                          )}
+                          {repositories.length > 1 && (
+                            <a
+                              href={entry.route}
+                              className="font-mono text-[11px] hover:underline"
+                              style={{ color: 'var(--lc-text-muted)' }}
+                              title={repositories.map((repo) => repo.label).join(' · ')}
+                            >
+                              {repositories.length} Repos &rarr;
                             </a>
                           )}
                         </div>

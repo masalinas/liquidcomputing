@@ -1,7 +1,7 @@
 ---
 import type { MarkdownHeading } from 'astro';
 import BaseLayout from './BaseLayout.astro';
-import { PHASE_META, type DocSummary, type LabEntry } from '../lib/catalog';
+import { getEntryRepositories, PHASE_META, type DocSummary, type LabEntry } from '../lib/catalog';
 
 export interface Props {
   doc: DocSummary;
@@ -12,6 +12,7 @@ export interface Props {
 }
 
 const { doc, allDocs, parentEntry, parentEntryByProjectSlug, headings } = Astro.props;
+const parentRepositories = parentEntry ? getEntryRepositories(parentEntry) : [];
 
 // Group Topic guides by topic name
 const topicGroups = new Map<string, DocSummary[]>();
@@ -161,7 +162,7 @@ const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
                 </a>
               </span>
             </div>
-            <div class="flex items-center gap-3">
+            <div class="flex flex-wrap items-center gap-3">
               <a
                 href={parentEntry.route}
                 class="font-medium hover:underline"
@@ -169,17 +170,31 @@ const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
               >
                 &larr; Project Overview
               </a>
-              {parentEntry.repoUrl && (
+              {parentRepositories.length === 1 && (
                 <a
-                  href={parentEntry.repoUrl}
+                  href={parentRepositories[0].url}
                   target="_blank"
                   rel="noopener noreferrer"
+                  title={parentRepositories[0].role}
                   class="font-medium hover:underline"
                   style="color: var(--lc-text-strong);"
                 >
                   GitHub Repo &#8599;
                 </a>
               )}
+              {parentRepositories.length > 1 &&
+                parentRepositories.map((repo) => (
+                  <a
+                    href={repo.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title={repo.role ?? repo.label}
+                    class="font-medium hover:underline"
+                    style="color: var(--lc-text-strong);"
+                  >
+                    {repo.label} &#8599;
+                  </a>
+                ))}
             </div>
           </div>
         )

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   buildCatalogProjection,
+  getEntryRepositories,
   normalizeDocRoute,
   slugifyTopic,
 } from '../src/lib/catalog-core.ts';
@@ -121,5 +122,40 @@ test('buildCatalogProjection computes phase counts, bidirectional links, and gra
         edge.source === 'entry:liquid:poc-keycloak-token-exchange' &&
         edge.target === 'doc:/docs/projects/poc-keycloak-token-exchange/setup',
     ),
+  );
+});
+
+test('getEntryRepositories normalizes single repoUrl, multi-repo list, and empty state', () => {
+  assert.deepEqual(getEntryRepositories({}), []);
+
+  assert.deepEqual(
+    getEntryRepositories({ repoUrl: 'https://github.com/masalinas/llamad' }),
+    [{ label: 'GitHub', url: 'https://github.com/masalinas/llamad' }],
+  );
+
+  const multiRepos = [
+    {
+      label: 'Model & Docs',
+      url: 'https://github.com/masalinas/deephealth-pneumonia-model',
+      role: 'CNN training & technical documentation',
+    },
+    {
+      label: 'Backend API',
+      url: 'https://github.com/masalinas/deephealth-pneumonia-api',
+      role: 'IBM LoopBack REST service',
+    },
+    {
+      label: 'Web UI',
+      url: 'https://github.com/masalinas/deephealth-pneumonia-ui',
+      role: 'Angular 8 diagnostic client',
+    },
+  ];
+
+  assert.deepEqual(
+    getEntryRepositories({
+      repoUrl: 'https://github.com/masalinas/ignored-fallback',
+      repositories: multiRepos,
+    }),
+    multiRepos,
   );
 });

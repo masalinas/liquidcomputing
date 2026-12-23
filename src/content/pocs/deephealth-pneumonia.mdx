@@ -1,0 +1,77 @@
+---
+title: "DeepHealth Pneumonia"
+summary: "Three-repository deep learning proof of concept classifying chest X-rays into healthy, bacterial pneumonia, and viral pneumonia using Inception v3 transfer learning, an IBM LoopBack REST bridge, and an Angular 8 diagnostic UI — winner of the Saturdays.AI COVID-19 AI Challenge."
+phase: "liquid"
+topics:
+  - "AI & Deep Learning"
+stack:
+  - "TensorFlow"
+  - "Inception v3"
+  - "Python"
+  - "Node.js"
+  - "IBM LoopBack"
+  - "Angular 8"
+  - "Bootstrap 4"
+  - "PM2"
+  - "AWS EC2"
+repositories:
+  - label: "Model & Docs"
+    url: "https://github.com/masalinas/deephealth-pneumonia-model"
+    role: "Dataset preprocessing, Inception v3 transfer learning scripts, TensorBoard logs, and technical documentation"
+  - label: "Backend API"
+    url: "https://github.com/masalinas/deephealth-pneumonia-api"
+    role: "IBM LoopBack REST service with Node-to-Python TensorFlow inference bridge"
+  - label: "Web UI"
+    url: "https://github.com/masalinas/deephealth-pneumonia-ui"
+    role: "Angular 8 and Bootstrap 4 web interface for chest X-ray upload and class probability charts"
+status: "stable"
+relatedDocs:
+  - "/docs/projects/deephealth-pneumonia/architecture-and-training"
+featured: true
+updatedAt: "2026-12-23"
+---
+
+> **Competition Recognition:** DeepHealth Pneumonia won the **[Saturdays.AI](https://saturdays.ai) COVID-19 AI Challenge** (2020) and was featured in the official Saturdays.AI publication: [DeepHealth: A Deep Learning Solution for the COVID-19 Crisis](https://medium.com/saturdays-ai/deephealth-a-deep-learning-solution-for-the-covid-19-crisis-785238119c1a).
+
+## The Problem
+
+During the early stages of the COVID-19 pandemic, real-time PCR testing remained the diagnostic gold standard (~98% certainty), yet global reagent shortages, specialized laboratory requirements, and specimen transport logistics created severe screening bottlenecks. Because viral pneumonia is a primary complication in severe COVID-19 cases — and chest X-ray (CXR) equipment is already widely available across clinics and hospitals — rapid computer-vision triage over standard chest radiographs offered a practical decision-support complement for clinical teams.
+
+## What This PoC Demonstrates
+
+**DeepHealth Pneumonia** delivers an end-to-end, browser-accessible diagnostic support prototype split cleanly across three decoupled repositories:
+
+```mermaid
+flowchart LR
+    Clinician["Clinician Browser"] --> UI["deephealth-pneumonia-ui<br/>Angular 8 + Bootstrap 4"]
+    UI -->|"HTTP Multipart Upload"| API["deephealth-pneumonia-api<br/>Node.js + IBM LoopBack"]
+    API -->|"Node-to-Python Bridge"| TF["Frozen TensorFlow Graph<br/>Inception v3 Transfer Learning"]
+    ModelRepo["deephealth-pneumonia-model<br/>dataset_preprocesor.py + retrain.py"] -.->|"Exports output_graph.pb & labels"| TF
+    TF -->|"3-Class Probabilities (JSON)"| API
+    API --> UI
+```
+
+1. **Model & Documentation ([`deephealth-pneumonia-model`](https://github.com/masalinas/deephealth-pneumonia-model)):** Curates and balances a 5,863-image pediatric chest X-ray dataset from the Guangzhou Women and Children's Medical Center into three classes (`normal`, `pneumonia_bacteria`, `pneumonia_virus`), retrains **Google Inception v3** via TensorFlow transfer learning (`retrain.py`), and records training diagnostics in TensorBoard (~83% training accuracy / ~78% validation accuracy over 4,000 steps).
+2. **Inference Backend ([`deephealth-pneumonia-api`](https://github.com/masalinas/deephealth-pneumonia-api)):** Exposes `Container` (image upload) and `DeepLearning` (inference) REST endpoints built on **IBM LoopBack**, bridging incoming Node.js requests to the embedded TensorFlow model through a Python execution gateway and returning normalized JSON probability scores.
+3. **Diagnostic Web Interface ([`deephealth-pneumonia-ui`](https://github.com/masalinas/deephealth-pneumonia-ui)):** Provides a lightweight **Angular 8 + Bootstrap 4** web client where a user uploads a chest X-ray JPEG and inspects the radiograph side-by-side with a probability bar chart across all three diagnostic classes.
+
+## Diagnostic UI & Sample Predictions
+
+The web interface maps each uploaded radiograph onto a three-class probability distribution:
+
+- **0 — No Pneumonia** (healthy chest X-ray)
+- **1 — Bacterial Pneumonia** (e.g., *Streptococcus*)
+- **2 — Viral Pneumonia** (e.g., Influenza A, COVID-19)
+
+![DeepHealth Pneumonia Angular web UI classifying a viral pneumonia chest X-ray with over 93 percent viral pneumonia probability](../../assets/pocs/deephealth-pneumonia/prediction-viral.png)
+
+![DeepHealth Pneumonia Angular web UI classifying a healthy chest X-ray with over 94 percent no-pneumonia probability](../../assets/pocs/deephealth-pneumonia/prediction-normal.png)
+
+## Key Engineering Trade-offs
+
+- **Transfer learning over from-scratch CNN training:** Reusing ImageNet feature representations from **Inception v3** and retraining only the final classification layer cut training time dramatically on modest hardware while reaching ~78% validation accuracy across three balanced classes.
+- **Class balancing before training:** Downsampling bacterial pneumonia cases from 2,530 to 1,400 prevented majority-class bias against normal (1,341) and viral (1,345) scans.
+- **Constrained cloud footprint:** Separating UI and API as stateless services orchestrated by **PM2** allowed the live PoC to run continuously on a single **AWS EC2 `t2.micro`** instance (1 vCPU, 1 GB RAM, 10 GB SSD), while preserving a direct horizontal scaling path on Kubernetes (GKE).
+- **Clinical boundary & dataset scope:** Because the source dataset consists of pediatric radiographs (ages 1–5) rather than confirmed adult COVID-19 cohorts, the model serves strictly as a technical proof of concept and triage research prototype — not a certified clinical diagnostic device.
+
+For dataset distribution tables, `retrain.py` hyperparameters, TensorBoard learning curves, and the PM2-to-Kubernetes deployment topology, read the companion reference [DeepHealth Pneumonia Architecture & Training](/docs/projects/deephealth-pneumonia/architecture-and-training).

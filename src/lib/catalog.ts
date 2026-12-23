@@ -1,17 +1,19 @@
 import { getCollection } from 'astro:content';
 import {
   buildCatalogProjection,
+  getEntryRepositories,
   normalizeDocRoute,
   normalizeSlug,
   PHASE_META,
+  type CatalogRepository,
   type DocSummary,
   type LabEntry,
   type LabPhase,
   type RawCatalogEntry,
 } from './catalog-core';
 
-export { PHASE_META, normalizeDocRoute, normalizeSlug };
-export type { DocSummary, LabEntry, LabPhase };
+export { getEntryRepositories, PHASE_META, normalizeDocRoute, normalizeSlug };
+export type { CatalogRepository, DocSummary, LabEntry, LabPhase };
 
 export async function getLabData() {
   const [ideas, pocs, products, rawDocs] = await Promise.all([

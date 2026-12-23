@@ -1,12 +1,19 @@
 import { defineCollection, z } from 'astro:content';
 import { glob } from 'astro/loaders';
 
+const repositorySchema = z.object({
+  label: z.string().min(1),
+  url: z.string().url(),
+  role: z.string().min(1).optional(),
+});
+
 const baseCatalogFields = {
   title: z.string().min(1),
   summary: z.string().min(1),
   topics: z.array(z.string().min(1)).min(1),
   stack: z.array(z.string().min(1)),
   repoUrl: z.string().url().optional(),
+  repositories: z.array(repositorySchema).default([]),
   status: z.enum(['draft', 'active', 'stable', 'archived']).default('active'),
   relatedDocs: z.array(z.string().min(1)).default([]),
   featured: z.boolean().default(false),

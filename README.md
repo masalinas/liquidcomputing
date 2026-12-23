@@ -2,6 +2,8 @@
 
 An open engineering lab organizing curated **Ideas (Vapor)**, **PoCs (Liquid)**, **Products (Solid)**, and **Technical Documentation** into a static-first, zero-backend knowledge hub.
 
+![Overview LiquidComputing](./images/liquidcomputing-overview.jpg)
+
 ## Architecture
 
 - **Framework:** Astro (static output) + Tailwind CSS + MDX + React interactive islands

@@ -1,0 +1,120 @@
+---
+title: "DeepHealth Pneumonia Architecture & Training"
+summary: "Technical reference covering chest X-ray dataset balancing, Inception v3 transfer learning parameters, TensorBoard telemetry, and the three-repository LoopBack + Angular microservice architecture."
+docKind: "project"
+projectSlug: "deephealth-pneumonia"
+topics:
+  - "AI & Deep Learning"
+order: 1
+updatedAt: "2026-12-23"
+---
+
+## Repository Map
+
+DeepHealth Pneumonia separates training artifacts, REST inference serving, and browser UX into three dedicated repositories:
+
+| Repository | Role | Core Technologies |
+| --- | --- | --- |
+| [`deephealth-pneumonia-model`](https://github.com/masalinas/deephealth-pneumonia-model) | Dataset preprocessing (`dataset_preprocesor.py`), Inception v3 transfer learning (`retrain.py`), TensorBoard logs, and PDF documentation | Python 3, TensorFlow, Inception v3, TensorBoard |
+| [`deephealth-pneumonia-api`](https://github.com/masalinas/deephealth-pneumonia-api) | REST facade (`Container` + `DeepLearning` endpoints) embedding the frozen model via a Node-to-Python inference bridge | Node.js, IBM LoopBack, Python bridge |
+| [`deephealth-pneumonia-ui`](https://github.com/masalinas/deephealth-pneumonia-ui) | Browser diagnostic client displaying uploaded radiographs alongside 3-class probability bar charts | Angular 8, Bootstrap 4, Chart.js |
+
+## Dataset Curation & Class Balancing
+
+The training corpus starts from **5,863 high-resolution JPEG chest X-rays** (posterior views from pediatric patients aged 1 to 5 at the Guangzhou Women and Children's Medical Center), independently graded by two clinical experts with a third expert reviewing the evaluation subset.
+
+In the raw dataset, bacterial pneumonia scans outnumbered healthy and viral scans (2,530 vs. ~1,340 each). To avoid majority-class skew during transfer learning, `dataset_preprocesor.py` organizes and balances the training set to **4,086 images** across three labeled directories:
+
+| Class Index | Directory Name | Clinical Category | Balanced Training Samples |
+| --- | --- | --- | ---: |
+| `0` | `normal` | Healthy (No Pneumonia) | 1,341 |
+| `1` | `pneumonia_bacteria` | Bacterial Pneumonia (downsampled from 2,530) | 1,400 |
+| `2` | `pneumonia_virus` | Viral Pneumonia | 1,345 |
+
+A separate holdout test pool (over 624–720 images spanning 234 healthy and 390 pneumonia scans) is used to inspect end-to-end predictions through the web client.
+
+## Transfer Learning Pipeline (Inception v3)
+
+Training a deep convolutional neural network from scratch on ~4,000 medical images risks severe overfitting and high compute cost. Instead, `retrain.py` applies **Transfer Learning** on Google's pretrained **Inception v3** architecture, retaining the convolutional feature extractors learned on ImageNet and retraining the final classification layer for the three radiograph classes.
+
+### Training Invocation
+
+```bash
+python3 retrain.py \
+  --image_dir ./Sources/deephealth-covid19/train_classifed \
+  --architecture inception_v3 \
+  --saved_model_dir ./Sources/deephealth-covid19/model
+```
+
+### Key `retrain.py` Parameters
+
+| Flag | Default / Used Value | Purpose |
+| --- | --- | --- |
+| `--image_dir` | `./Sources/deephealth-covid19/train_classifed` | Root directory containing `normal/`, `pneumonia_bacteria/`, and `pneumonia_virus/` |
+| `--architecture` | `inception_v3` | Base CNN backbone (higher accuracy than MobileNet at higher compute cost) |
+| `--how_many_training_steps` | `4000` | Total optimization iterations |
+| `--learning_rate` | `0.01` | Gradient descent step size for the retrained classification head |
+| `--validation_percentage` | `0.1` | Fraction of training data held out for periodic validation |
+| `--eval_step_interval` | `10` | Step cadence for logging training and validation metrics |
+| `--train_batch_size` | `100` | Mini-batch size per optimization step |
+| `--validation_batch_size` | `100` | Batch size used during validation checks (`-1` evaluates full set) |
+| `--test_batch_size` | `-1` | Evaluates the entire test split once after training finishes |
+| `--output_graph` | `/tmp/output_graph.pb` | Frozen TensorFlow graph exported for backend inference |
+| `--output_labels` | `/tmp/output_labels.txt` | Ordered label list matching softmax output indices |
+
+## TensorBoard Telemetry & Evaluation
+
+Training logs are written to `trained-model-inception/retrain_logs` and inspected interactively with TensorBoard:
+
+```bash
+tensorboard --logdir trained-model-inception/retrain_logs
+```
+
+Across the 4,000 optimization steps:
+
+- **Accuracy:** Training accuracy rises steadily into the **~83%** range while validation accuracy tracks around **~78%**, showing healthy generalization without catastrophic divergence.
+- **Cross-Entropy Loss:** Both training and validation loss curves trend consistently downward as the final classification layer adapts to radiographic features.
+
+![TensorBoard accuracy_1 chart showing training accuracy approaching 83 percent and validation accuracy near 78 percent across 4,000 steps](../../../../assets/pocs/deephealth-pneumonia/tensorboard-accuracy.png)
+
+![TensorBoard cross_entropy_1 chart showing decreasing training and validation loss curves across 4,000 steps](../../../../assets/pocs/deephealth-pneumonia/tensorboard-loss.png)
+
+### Three-Class Inference Behavior
+
+Testing unseen radiographs through the deployed web UI illustrates both high-confidence separations (healthy vs. viral) and borderline bacterial/viral overlap where probability distributions give clinicians richer signal than a hard binary label:
+
+![Angular UI inference result for a bacterial pneumonia radiograph showing 60 percent bacterial and 40 percent viral probability](../../../../assets/pocs/deephealth-pneumonia/prediction-bacterial.png)
+
+![Angular UI inference result for a viral pneumonia radiograph showing over 93 percent viral probability](../../../../assets/pocs/deephealth-pneumonia/prediction-viral.png)
+
+![Angular UI inference result for a healthy chest X-ray showing over 94 percent no-pneumonia probability](../../../../assets/pocs/deephealth-pneumonia/prediction-normal.png)
+
+## Microservices & Deployment Topology
+
+### Constrained PoC Runtime (AWS EC2 + PM2)
+
+For the live competition demo, the frontend (`index`) and LoopBack backend (`server`) ran as two decoupled Node.js processes supervised by **PM2** on a single **AWS EC2 `t2.micro`** virtual machine (1 vCPU, 1 GB RAM, 10 GB SSD):
+
+```bash
+pm2 list
+# id 0 | server (deephealth-pneumonia-api, LoopBack + Python/TF bridge) | online
+# id 1 | index  (deephealth-pneumonia-ui,  Angular 8 static server)     | online
+```
+
+### Horizontal Scaling Blueprint (Kubernetes / GKE)
+
+Because neither the Angular UI nor the LoopBack inference facade stores per-request session state, the same service split maps directly onto a managed Kubernetes cluster (such as Google Kubernetes Engine) behind an L4 load balancer and Nginx Ingress controller:
+
+```mermaid
+flowchart TB
+    Users["Clinical Users / Browsers"] --> LB["Cloud L4 Load Balancer"]
+    LB --> Ingress["Nginx Ingress Controller"]
+    Ingress -->|"/ (Static SPA)"| UIPod["ClusterIP: deephealth-ui<br/>Angular 8 Pods (Replicas)"]
+    Ingress -->|"/api/* (Upload & Predict)"| APIPod["ClusterIP: deephealth-api<br/>LoopBack + TF Inference Pods (Replicas)"]
+```
+
+## External References
+
+- **PoC Overview:** [DeepHealth Pneumonia](/pocs/deephealth-pneumonia)
+- **Competition Publication:** [DeepHealth: A Deep Learning Solution for the COVID-19 Crisis (Saturdays.AI on Medium)](https://medium.com/saturdays-ai/deephealth-a-deep-learning-solution-for-the-covid-19-crisis-785238119c1a)
+- **Community:** [Saturdays.AI](https://saturdays.ai)
