@@ -20,7 +20,7 @@ The system SHALL support two documentation modes under `/docs`:
 - **THEN** the system renders the formatted documentation page alongside a structured sidebar reflecting its section and a table of contents for in-page headings
 
 ### Requirement: Bidirectional cross-linking between catalog and documentation
-The system SHALL link PoC and Product entries to their associated documentation pages, and link per-project documentation pages back to their parent PoC or Product overview and source repository.
+The system SHALL link PoC and Product entries to their associated documentation pages, and link per-project documentation pages back to their parent PoC or Product overview and associated source repository or repositories.
 
 #### Scenario: Catalog entry has associated project or topic docs
 - **WHEN** a PoC or Product entry references related documentation paths or has matching pages under `/docs/projects/<slug>/`
@@ -29,6 +29,10 @@ The system SHALL link PoC and Product entries to their associated documentation 
 #### Scenario: Visitor reads per-project documentation
 - **WHEN** a visitor views a page under `/docs/projects/<project-slug>/<page>`
 - **THEN** the page provides a direct navigation link back to the corresponding PoC or Product entry in the catalog
+
+#### Scenario: Parent catalog entry declares multiple source repositories
+- **WHEN** a visitor views a page under `/docs/projects/<project-slug>/<page>` whose parent PoC or Product defines a non-empty `repositories` list
+- **THEN** the project documentation header displays labeled external links to every repository declared by the parent entry opening safely in a new tab (`rel="noopener noreferrer"`)
 
 ### Requirement: Rich technical authoring primitives in docs
 The system SHALL render syntax-highlighted code blocks, structured headings with anchor links, and Mermaid diagrams within documentation pages.
