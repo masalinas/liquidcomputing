@@ -13,7 +13,7 @@ An open engineering lab organizing curated **Ideas (Vapor)**, **PoCs (Liquid)**,
 - **Search:** Build-time static full-text indexing with Pagefind (`Cmd+K` / `Ctrl+K`)
 - **Hosting:** GitHub Pages with custom domain `liquidcomputing.io` (`public/CNAME`)
 
-## Local Development
+## Local Development 
 
 ```bash
 npm install
