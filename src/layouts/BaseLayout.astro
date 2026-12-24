@@ -2,6 +2,7 @@
 import '../styles/global.css';
 import ThemeToggle from '../components/ThemeToggle';
 import SearchModal from '../components/SearchModal';
+import CookieConsentBanner from '../components/CookieConsentBanner';
 
 export interface Props {
   title: string;
@@ -147,7 +148,21 @@ function isActive(match: string) {
           <span class="font-mono text-sm font-semibold" style="color: var(--lc-text-strong);">
             liquidcomputing.io
           </span>
-          <span>Open engineering lab — Vapor (Ideas) · Liquid (PoCs) · Solid (Products) · Docs</span>
+          <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span>&copy; 2012&ndash;2026 Miguel Salinas Gancedo</span>
+            <a href="/legal" class="transition-colors hover:underline" style="color: var(--lc-text);">
+              Privacy, legal, and cookies
+            </a>
+            <span aria-hidden="true">&middot;</span>
+            <button
+              type="button"
+              data-open-cookie-consent
+              class="cursor-pointer transition-colors hover:underline"
+              style="color: var(--lc-liquid);"
+            >
+              Cookies
+            </button>
+          </div>
         </div>
         <div class="flex flex-wrap items-center gap-4">
           <a href="/ideas" class="hover:underline">Ideas</a>
@@ -157,6 +172,17 @@ function isActive(match: string) {
         </div>
       </div>
     </footer>
+
+    <CookieConsentBanner client:load />
+
+    <script>
+      document.addEventListener('click', (event) => {
+        const target = event.target as HTMLElement | null;
+        if (target?.closest('[data-open-cookie-consent]')) {
+          window.dispatchEvent(new CustomEvent('lc-open-cookie-consent'));
+        }
+      });
+    </script>
 
     <script>
       async function renderMermaidDiagrams() {

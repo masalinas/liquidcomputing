@@ -1,0 +1,213 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Privacy, Legal, and Cookies"
+  description="Legal notice, privacy policy, and cookie policy for liquidcomputing.io."
+>
+  <article class="mx-auto max-w-4xl px-4 py-12 sm:px-6">
+    <header class="mb-10 border-b pb-8" style="border-color: var(--lc-border);">
+      <span
+        class="font-mono text-xs uppercase tracking-wider"
+        style="color: var(--lc-liquid);"
+      >
+        Legal &amp; Privacy
+      </span>
+      <h1
+        class="mt-2 text-3xl font-bold tracking-tight sm:text-4xl"
+        style="color: var(--lc-text-strong);"
+      >
+        Privacy, Legal, and Cookies
+      </h1>
+      <p class="mt-3 text-sm leading-relaxed" style="color: var(--lc-text-muted);">
+        Information regarding site ownership, personal data processing, and the use of cookies and
+        local storage on <strong style="color: var(--lc-text-strong);">liquidcomputing.io</strong>.
+        Last updated: December 2026.
+      </p>
+
+      <div class="mt-5 flex flex-wrap items-center gap-3">
+        <a
+          href="#legal"
+          class="rounded-lg border px-3 py-1.5 font-mono text-xs transition-colors"
+          style="border-color: var(--lc-border); background-color: var(--lc-surface); color: var(--lc-text);"
+        >
+          1. Legal Notice
+        </a>
+        <a
+          href="#privacy"
+          class="rounded-lg border px-3 py-1.5 font-mono text-xs transition-colors"
+          style="border-color: var(--lc-border); background-color: var(--lc-surface); color: var(--lc-text);"
+        >
+          2. Privacy Policy
+        </a>
+        <a
+          href="#cookies"
+          class="rounded-lg border px-3 py-1.5 font-mono text-xs transition-colors"
+          style="border-color: var(--lc-border); background-color: var(--lc-surface); color: var(--lc-text);"
+        >
+          3. Cookie Policy
+        </a>
+        <button
+          type="button"
+          data-open-cookie-consent
+          class="cursor-pointer rounded-lg border px-3 py-1.5 font-mono text-xs font-semibold transition-colors"
+          style="border-color: var(--lc-liquid-border); background-color: var(--lc-liquid-soft); color: var(--lc-text-strong);"
+        >
+          Manage cookie preferences
+        </button>
+      </div>
+    </header>
+
+    <div class="prose-lab space-y-10">
+      <section id="legal" class="scroll-mt-24">
+        <h2>1. Legal Notice</h2>
+        <p>
+          This website (<strong>liquidcomputing.io</strong>) is an independent open engineering lab
+          owned and maintained by <strong>Miguel Salinas Gancedo</strong> (&copy; 2012&ndash;2026).
+        </p>
+        <h3>Purpose &amp; Content</h3>
+        <p>
+          The portal publishes technical ideas (<em>Vapor</em>), proofs of concept (<em>Liquid</em>),
+          reusable software products (<em>Solid</em>), and architectural documentation for
+          educational and informational purposes. All technical material is provided &ldquo;as is&rdquo;
+          without warranty of any kind.
+        </p>
+        <h3>Intellectual Property</h3>
+        <p>
+          Unless otherwise stated, editorial content, diagrams, and site design are copyright &copy;
+          2012&ndash;2026 Miguel Salinas Gancedo. Source code hosted in linked GitHub repositories
+          is governed by each repository&rsquo;s respective open-source license.
+        </p>
+        <h3>External Links</h3>
+        <p>
+          This site links to third-party platforms (such as GitHub, npm, and vendor documentation).
+          The site owner is not responsible for the content, availability, or privacy practices of
+          external websites.
+        </p>
+      </section>
+
+      <section id="privacy" class="scroll-mt-24">
+        <h2>2. Privacy Policy</h2>
+        <p>
+          <strong>Data controller:</strong> Miguel Salinas Gancedo (owner of{' '}
+          <code>liquidcomputing.io</code>).
+        </p>
+        <h3>Data We Collect</h3>
+        <ul>
+          <li>
+            <strong>No user accounts or contact forms:</strong> this site does not require
+            registration, does not collect form submissions, and does not sell or share personal
+            data for advertising.
+          </li>
+          <li>
+            <strong>Static hosting &amp; infrastructure logs:</strong> the site is served as a
+            static website (GitHub Pages). Standard technical connection data (such as IP address
+            and user agent) may be processed temporarily by the hosting provider to deliver the
+            service securely and prevent abuse.
+          </li>
+          <li>
+            <strong>Usage measurement (Google Analytics):</strong> analytics cookies are only
+            activated if you explicitly grant consent via the cookie banner. Without your consent,
+            measurement remains anonymous and cookieless.
+          </li>
+        </ul>
+        <h3>Legal Basis</h3>
+        <ul>
+          <li>
+            <strong>Consent (GDPR Art. 6(1)(a)):</strong> for optional analytics cookies (Google
+            Analytics), which you may accept, reject, or withdraw at any time.
+          </li>
+          <li>
+            <strong>Legitimate interest (GDPR Art. 6(1)(f)):</strong> for essential technical
+            delivery and security of the static website.
+          </li>
+        </ul>
+        <h3>Your Rights</h3>
+        <p>
+          Under applicable data protection regulations (including the EU GDPR), you have the right
+          to access, rectify, or erase your personal data, restrict or object to processing, and
+          withdraw consent at any time without affecting the lawfulness of prior processing. You
+          also have the right to lodge a complaint with your local supervisory authority (such as
+          the Spanish Data Protection Agency, AEPD).
+        </p>
+      </section>
+
+      <section id="cookies" class="scroll-mt-24">
+        <h2>3. Cookie Policy</h2>
+        <p>
+          Cookies and browser local storage are small pieces of data stored on your device to
+          remember preferences or measure aggregated site usage.
+        </p>
+        <p>
+          We use analytics cookies (Google Analytics) to understand how visitors interact with the
+          lab catalog and documentation. <strong>Without your consent, measurement is anonymous and
+          cookieless.</strong>
+        </p>
+
+        <div
+          class="my-6 overflow-x-auto rounded-xl border"
+          style="border-color: var(--lc-border); background-color: var(--lc-bg-elevated);"
+        >
+          <table class="w-full text-left text-xs sm:text-sm">
+            <thead>
+              <tr
+                class="border-b font-mono text-[11px] uppercase tracking-wider"
+                style="border-color: var(--lc-border); color: var(--lc-text-muted);"
+              >
+                <th class="px-4 py-3">Name</th>
+                <th class="px-4 py-3">Type</th>
+                <th class="px-4 py-3">Purpose</th>
+                <th class="px-4 py-3">Retention</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y" style="border-color: var(--lc-border);">
+              <tr>
+                <td class="px-4 py-3 font-mono">lc-theme</td>
+                <td class="px-4 py-3">Functional (localStorage)</td>
+                <td class="px-4 py-3">Remembers your dark or light theme preference.</td>
+                <td class="px-4 py-3">Persistent until cleared</td>
+              </tr>
+              <tr>
+                <td class="px-4 py-3 font-mono">lc-cookie-consent</td>
+                <td class="px-4 py-3">Functional (localStorage)</td>
+                <td class="px-4 py-3">Stores your cookie consent decision (Accept or Reject).</td>
+                <td class="px-4 py-3">Persistent until cleared</td>
+              </tr>
+              <tr>
+                <td class="px-4 py-3 font-mono">_ga / _ga_*</td>
+                <td class="px-4 py-3">Analytics (Google Analytics)</td>
+                <td class="px-4 py-3">
+                  Aggregated usage statistics. Only set if you click <strong>Accept</strong>.
+                </td>
+                <td class="px-4 py-3">Up to 2 years (only with consent)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div
+          class="flex flex-col gap-3 rounded-xl border p-5 sm:flex-row sm:items-center sm:justify-between"
+          style="border-color: var(--lc-border); background-color: var(--lc-bg-elevated);"
+        >
+          <div>
+            <div class="text-sm font-semibold" style="color: var(--lc-text-strong);">
+              Change your cookie settings
+            </div>
+            <p class="mt-0.5 text-xs" style="color: var(--lc-text-muted);">
+              You can update or withdraw your analytics consent at any time.
+            </p>
+          </div>
+          <button
+            type="button"
+            data-open-cookie-consent
+            class="shrink-0 cursor-pointer rounded-lg border px-4 py-2 font-mono text-xs font-semibold transition-colors"
+            style="border-color: var(--lc-liquid-border); background-color: var(--lc-liquid-soft); color: var(--lc-text-strong);"
+          >
+            Open cookie preferences
+          </button>
+        </div>
+      </section>
+    </div>
+  </article>
+</BaseLayout>
