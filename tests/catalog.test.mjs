@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   buildCatalogProjection,
+  getConnectedSubgraph,
   getEntryRepositories,
   normalizeDocRoute,
   slugifyTopic,
@@ -123,6 +124,175 @@ test('buildCatalogProjection computes phase counts, bidirectional links, and gra
         edge.target === 'doc:/docs/projects/poc-keycloak-token-exchange/setup',
     ),
   );
+
+  // No direct phase -> entry or phase -> doc bypass edges when topics exist
+  assert.ok(
+    !projection.graph.edges.some(
+      (edge) =>
+        edge.source.startsWith('phase:') &&
+        (edge.target.startsWith('entry:') || edge.target.startsWith('doc:')),
+    ),
+  );
+});
+
+test('getConnectedSubgraph connects middle-column topics cleanly for every node kind', () => {
+  const projection = buildCatalogProjection(
+    [
+      {
+        slug: 'llamad',
+        title: 'Llamad',
+        summary: 'Distributed GPU cluster control plane.',
+        phase: 'solid',
+        topics: ['AI & Deep Learning'],
+        stack: ['llama.cpp'],
+        status: 'stable',
+        relatedDocs: ['/docs/projects/llamad/deployment'],
+        featured: true,
+      },
+      {
+        slug: 'node-red-contrib-ccxt',
+        title: 'node-red-contrib-ccxt',
+        summary: 'Node-RED wrapper for CCXT.',
+        phase: 'solid',
+        topics: ['IoT & Node-RED', 'Crypto & FinTech'],
+        stack: ['Node-RED'],
+        status: 'stable',
+        relatedDocs: ['/docs/projects/node-red-contrib-ccxt/quickstart'],
+        featured: true,
+      },
+      {
+        slug: 'poc-keycloak-token-exchange',
+        title: 'Keycloak Token Exchange',
+        summary: 'OAuth2 token exchange PoC.',
+        phase: 'liquid',
+        topics: ['IAM & Security'],
+        stack: ['Keycloak'],
+        status: 'active',
+        relatedDocs: ['/docs/iam-security/oauth2-token-exchange'],
+        featured: true,
+      },
+    ],
+    [
+      {
+        id: 'projects/llamad/deployment.mdx',
+        route: '/docs/projects/llamad/deployment',
+        title: 'Llamad Deployment Guide',
+        summary: 'Deploy Llamad.',
+        docKind: 'project',
+        projectSlug: 'llamad',
+        order: 1,
+        topics: ['AI & Deep Learning'],
+      },
+      {
+        id: 'projects/node-red-contrib-ccxt/quickstart.mdx',
+        route: '/docs/projects/node-red-contrib-ccxt/quickstart',
+        title: 'node-red-contrib-ccxt Quickstart',
+        summary: 'Quickstart guide.',
+        docKind: 'project',
+        projectSlug: 'node-red-contrib-ccxt',
+        order: 2,
+        topics: ['IoT & Node-RED', 'Crypto & FinTech'],
+      },
+      {
+        id: 'topics/iam-security/oauth2-token-exchange.mdx',
+        route: '/docs/iam-security/oauth2-token-exchange',
+        title: 'OAuth2 Token Exchange',
+        summary: 'Topic guide.',
+        docKind: 'topic',
+        topic: 'IAM & Security',
+        order: 3,
+        topics: ['IAM & Security'],
+      },
+    ],
+  );
+
+  const { graph } = projection;
+  const aiTopic = `topic:${slugifyTopic('AI & Deep Learning')}`;
+  const iotTopic = `topic:${slugifyTopic('IoT & Node-RED')}`;
+  const cryptoTopic = `topic:${slugifyTopic('Crypto & FinTech')}`;
+  const iamTopic = `topic:${slugifyTopic('IAM & Security')}`;
+
+  // 1. Selecting an entry highlights phase -> topic AND topic -> entry AND entry -> doc
+  const ccxtSubgraph = getConnectedSubgraph(graph, 'entry:solid:node-red-contrib-ccxt');
+  assert.ok(ccxtSubgraph.nodeIds.has('phase:solid'));
+  assert.ok(ccxtSubgraph.nodeIds.has(iotTopic));
+  assert.ok(ccxtSubgraph.nodeIds.has(cryptoTopic));
+  assert.ok(ccxtSubgraph.nodeIds.has('doc:/docs/projects/node-red-contrib-ccxt/quickstart'));
+  assert.ok(ccxtSubgraph.edgeKeys.has(`phase:solid->${iotTopic}`));
+  assert.ok(ccxtSubgraph.edgeKeys.has(`phase:solid->${cryptoTopic}`));
+  assert.ok(ccxtSubgraph.edgeKeys.has(`${iotTopic}->entry:solid:node-red-contrib-ccxt`));
+  assert.ok(ccxtSubgraph.edgeKeys.has(`${cryptoTopic}->entry:solid:node-red-contrib-ccxt`));
+  assert.ok(
+    ccxtSubgraph.edgeKeys.has(
+      'entry:solid:node-red-contrib-ccxt->doc:/docs/projects/node-red-contrib-ccxt/quickstart',
+    ),
+  );
+
+  // 2. Selecting Llamad highlights phase:solid -> AI & Deep Learning -> Llamad -> doc
+  const llamadSubgraph = getConnectedSubgraph(graph, 'entry:solid:llamad');
+  assert.ok(llamadSubgraph.edgeKeys.has(`phase:solid->${aiTopic}`));
+  assert.ok(llamadSubgraph.edgeKeys.has(`${aiTopic}->entry:solid:llamad`));
+  assert.ok(llamadSubgraph.edgeKeys.has('entry:solid:llamad->doc:/docs/projects/llamad/deployment'));
+
+  // 3. Selecting a phase highlights phase -> topic -> entry/doc for every connected topic
+  const solidSubgraph = getConnectedSubgraph(graph, 'phase:solid');
+  assert.ok(solidSubgraph.edgeKeys.has(`phase:solid->${aiTopic}`));
+  assert.ok(solidSubgraph.edgeKeys.has(`${aiTopic}->entry:solid:llamad`));
+  assert.ok(solidSubgraph.edgeKeys.has(`phase:solid->${cryptoTopic}`));
+  assert.ok(solidSubgraph.edgeKeys.has(`${cryptoTopic}->entry:solid:node-red-contrib-ccxt`));
+  assert.ok(!solidSubgraph.nodeIds.has('entry:liquid:poc-keycloak-token-exchange'));
+
+  // 4. Selecting an attached doc traces Phase -> Topic -> Entry -> Doc (no redundant Topic -> Doc)
+  assert.ok(
+    !graph.edges.some(
+      (edge) =>
+        edge.source === cryptoTopic &&
+        edge.target === 'doc:/docs/projects/node-red-contrib-ccxt/quickstart',
+    ),
+  );
+  assert.ok(
+    !graph.edges.some(
+      (edge) =>
+        edge.source === iamTopic &&
+        edge.target === 'doc:/docs/iam-security/oauth2-token-exchange',
+    ),
+  );
+
+  // Selecting a topic still surfaces attached docs via Entry -> Doc
+  const cryptoSubgraph = getConnectedSubgraph(graph, cryptoTopic);
+  assert.ok(cryptoSubgraph.nodeIds.has('entry:solid:node-red-contrib-ccxt'));
+  assert.ok(cryptoSubgraph.nodeIds.has('doc:/docs/projects/node-red-contrib-ccxt/quickstart'));
+  assert.ok(
+    cryptoSubgraph.edgeKeys.has(
+      'entry:solid:node-red-contrib-ccxt->doc:/docs/projects/node-red-contrib-ccxt/quickstart',
+    ),
+  );
+
+  // Selecting a doc traces backwards cleanly through its linked entry and topics
+  const docSubgraph = getConnectedSubgraph(graph, 'doc:/docs/iam-security/oauth2-token-exchange');
+  assert.ok(docSubgraph.nodeIds.has('phase:liquid'));
+  assert.ok(docSubgraph.nodeIds.has(iamTopic));
+  assert.ok(docSubgraph.nodeIds.has('entry:liquid:poc-keycloak-token-exchange'));
+  assert.ok(docSubgraph.edgeKeys.has(`phase:liquid->${iamTopic}`));
+  assert.ok(docSubgraph.edgeKeys.has(`${iamTopic}->entry:liquid:poc-keycloak-token-exchange`));
+  assert.ok(
+    docSubgraph.edgeKeys.has(
+      'entry:liquid:poc-keycloak-token-exchange->doc:/docs/iam-security/oauth2-token-exchange',
+    ),
+  );
+
+  // 5. Invariant: for EVERY node in the graph, every highlighted topic has BOTH an incoming
+  // highlighted edge from a phase AND an outgoing highlighted edge to an entry/doc
+  for (const node of graph.nodes) {
+    const sub = getConnectedSubgraph(graph, node.id);
+    for (const id of sub.nodeIds) {
+      if (!id.startsWith('topic:')) continue;
+      const hasIncoming = Array.from(sub.edgeKeys).some((k) => k.endsWith(`->${id}`));
+      const hasOutgoing = Array.from(sub.edgeKeys).some((k) => k.startsWith(`${id}->`));
+      assert.ok(hasIncoming, `Topic ${id} missing incoming highlighted edge when ${node.id} selected`);
+      assert.ok(hasOutgoing, `Topic ${id} missing outgoing highlighted edge when ${node.id} selected`);
+    }
+  }
 });
 
 test('getEntryRepositories normalizes single repoUrl, multi-repo list, and empty state', () => {

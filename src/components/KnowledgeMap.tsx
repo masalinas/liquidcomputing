@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import type { GraphNode, KnowledgeGraphData } from '../lib/catalog-core';
+import { getConnectedSubgraph, type GraphNode, type KnowledgeGraphData } from '../lib/catalog-core';
 
 interface KnowledgeMapProps {
   graph: KnowledgeGraphData;
@@ -27,9 +27,12 @@ export default function KnowledgeMap({ graph }: KnowledgeMapProps) {
     [graph.nodes],
   );
 
+  const getBoxWidth = (node: GraphNode) =>
+    node.kind === 'entry' || node.kind === 'doc' ? 240 : 185;
+
   // Compute deterministic coordinates across 3 layered columns
   const layout = useMemo(() => {
-    const svgWidth = 860;
+    const svgWidth = 880;
     const rowCount = Math.max(phaseNodes.length, topicNodes.length, artifactNodes.length);
     const svgHeight = Math.max(380, rowCount * 46 + 64);
 
@@ -46,24 +49,31 @@ export default function KnowledgeMap({ graph }: KnowledgeMapProps) {
       });
     };
 
-    placeColumn(phaseNodes, 120);
-    placeColumn(topicNodes, 410);
-    placeColumn(artifactNodes, 710);
+    placeColumn(phaseNodes, 118);
+    placeColumn(topicNodes, 405);
+    placeColumn(artifactNodes, 705);
 
     return { svgWidth, svgHeight, positions };
   }, [phaseNodes, topicNodes, artifactNodes]);
 
-  // Adjacency for highlighting connected subgraph
-  const connectedNodeIds = useMemo(() => {
-    const connected = new Set<string>();
-    if (!selectedId) return connected;
-    connected.add(selectedId);
+  // Layered subgraph highlighting across Phases -> Topics -> Entries/Docs
+  const { nodeIds: connectedNodeIds, edgeKeys: highlightedEdgeKeys } = useMemo(
+    () => getConnectedSubgraph(graph, selectedId),
+    [graph, selectedId],
+  );
+
+  const orderedEdges = useMemo(() => {
+    const background = [];
+    const highlighted = [];
     for (const edge of graph.edges) {
-      if (edge.source === selectedId) connected.add(edge.target);
-      if (edge.target === selectedId) connected.add(edge.source);
+      if (highlightedEdgeKeys.has(`${edge.source}->${edge.target}`)) {
+        highlighted.push(edge);
+      } else {
+        background.push(edge);
+      }
     }
-    return connected;
-  }, [graph.edges, selectedId]);
+    return [...background, ...highlighted];
+  }, [graph.edges, highlightedEdgeKeys]);
 
   const selectedNode = nodeMap.get(selectedId);
 
@@ -77,6 +87,19 @@ export default function KnowledgeMap({ graph }: KnowledgeMapProps) {
     if (node.phase === 'solid') return 'var(--lc-solid)';
     if (node.kind === 'doc') return 'var(--lc-liquid-2)';
     return 'var(--lc-liquid)';
+  };
+
+  const getEdgeStyle = (sourceNode: GraphNode | undefined, targetNode: GraphNode | undefined) => {
+    if (sourceNode?.kind === 'phase') {
+      return { stroke: getNodeAccent(sourceNode), dashed: false };
+    }
+    if (sourceNode?.kind === 'topic') {
+      return { stroke: 'var(--lc-solid-2)', dashed: false };
+    }
+    if (sourceNode?.kind === 'entry' && targetNode?.kind === 'doc') {
+      return { stroke: 'var(--lc-liquid-2)', dashed: true };
+    }
+    return { stroke: 'var(--lc-liquid)', dashed: false };
   };
 
   const truncate = (text: string, max: number) =>
@@ -136,6 +159,37 @@ export default function KnowledgeMap({ graph }: KnowledgeMapProps) {
           className="overflow-x-auto rounded-2xl border p-4"
           style={{ borderColor: 'var(--lc-border)', backgroundColor: 'var(--lc-bg-elevated)' }}
         >
+          {/* Connection Legend */}
+          <div
+            className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-b pb-3 font-mono text-[11px]"
+            style={{ borderColor: 'var(--lc-border)', color: 'var(--lc-text-muted)' }}
+            aria-label="Connection color legend"
+          >
+            <span className="inline-flex items-center gap-1.5">
+              <span className="inline-block h-0.5 w-4 rounded-full" style={{ backgroundColor: 'var(--lc-vapor)' }} />
+              Vapor &rarr; Topic
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="inline-block h-0.5 w-4 rounded-full" style={{ backgroundColor: 'var(--lc-liquid)' }} />
+              Liquid &rarr; Topic
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="inline-block h-0.5 w-4 rounded-full" style={{ backgroundColor: 'var(--lc-solid)' }} />
+              Solid &rarr; Topic
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="inline-block h-0.5 w-4 rounded-full" style={{ backgroundColor: 'var(--lc-solid-2)' }} />
+              Topic &rarr; Entry
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                className="inline-block h-0 w-4 border-t-2 border-dashed"
+                style={{ borderColor: 'var(--lc-liquid-2)' }}
+              />
+              Entry &harr; Doc
+            </span>
+          </div>
+
           <svg
             viewBox={`0 0 ${layout.svgWidth} ${layout.svgHeight}`}
             className="h-auto w-full min-w-[640px]"
@@ -144,7 +198,7 @@ export default function KnowledgeMap({ graph }: KnowledgeMapProps) {
           >
             {/* Column Headers */}
             <text
-              x={120}
+              x={118}
               y={24}
               textAnchor="middle"
               fill="var(--lc-text-muted)"
@@ -154,7 +208,7 @@ export default function KnowledgeMap({ graph }: KnowledgeMapProps) {
               PHASES
             </text>
             <text
-              x={410}
+              x={405}
               y={24}
               textAnchor="middle"
               fill="var(--lc-text-muted)"
@@ -164,7 +218,7 @@ export default function KnowledgeMap({ graph }: KnowledgeMapProps) {
               TECHNICAL TOPICS
             </text>
             <text
-              x={710}
+              x={705}
               y={24}
               textAnchor="middle"
               fill="var(--lc-text-muted)"
@@ -175,22 +229,57 @@ export default function KnowledgeMap({ graph }: KnowledgeMapProps) {
             </text>
 
             {/* Edges */}
-            {graph.edges.map((edge) => {
+            {orderedEdges.map((edge) => {
               const from = layout.positions.get(edge.source);
               const to = layout.positions.get(edge.target);
-              if (!from || !to) return null;
-              const isHighlighted =
-                edge.source === selectedId || edge.target === selectedId;
-              const midX = (from.x + to.x) / 2;
+              const sourceNode = nodeMap.get(edge.source);
+              const targetNode = nodeMap.get(edge.target);
+              if (!from || !to || !sourceNode || !targetNode) return null;
+
+              const isHighlighted = highlightedEdgeKeys.has(
+                `${edge.source}->${edge.target}`,
+              );
+              const { stroke, dashed } = getEdgeStyle(sourceNode, targetNode);
+              const sourceHalfW = getBoxWidth(sourceNode) / 2;
+              const targetHalfW = getBoxWidth(targetNode) / 2;
+              const isSameColumn = from.x === to.x;
+
+              let startX: number;
+              let endX: number;
+              let pathD: string;
+
+              if (isSameColumn) {
+                startX = from.x + sourceHalfW;
+                endX = to.x + targetHalfW;
+                const arcX = Math.min(
+                  layout.svgWidth - 10,
+                  startX + 20 + Math.min(28, Math.abs(to.y - from.y) * 0.08),
+                );
+                pathD = `M ${startX} ${from.y} C ${arcX} ${from.y}, ${arcX} ${to.y}, ${endX} ${to.y}`;
+              } else {
+                startX = from.x + sourceHalfW;
+                endX = to.x - targetHalfW;
+                const midX = (startX + endX) / 2;
+                pathD = `M ${startX} ${from.y} C ${midX} ${from.y}, ${midX} ${to.y}, ${endX} ${to.y}`;
+              }
+
               return (
-                <path
-                  key={`${edge.source}->${edge.target}`}
-                  d={`M ${from.x} ${from.y} C ${midX} ${from.y}, ${midX} ${to.y}, ${to.x} ${to.y}`}
-                  fill="none"
-                  stroke={isHighlighted ? 'var(--lc-liquid)' : 'var(--lc-border-strong)'}
-                  strokeWidth={isHighlighted ? 2.2 : 1}
-                  strokeOpacity={isHighlighted ? 0.9 : 0.22}
-                />
+                <g key={`${edge.source}->${edge.target}`}>
+                  <path
+                    d={pathD}
+                    fill="none"
+                    stroke={isHighlighted ? stroke : 'var(--lc-border-strong)'}
+                    strokeWidth={isHighlighted ? 2.2 : 1}
+                    strokeOpacity={isHighlighted ? 0.92 : 0.2}
+                    strokeDasharray={dashed ? (isHighlighted ? '5 4' : '4 3') : undefined}
+                  />
+                  {isHighlighted && (
+                    <>
+                      <circle cx={startX} cy={from.y} r={2.8} fill={stroke} />
+                      <circle cx={endX} cy={to.y} r={2.8} fill={stroke} />
+                    </>
+                  )}
+                </g>
               );
             })}
 
@@ -201,7 +290,7 @@ export default function KnowledgeMap({ graph }: KnowledgeMapProps) {
               const isSelected = node.id === selectedId;
               const isConnected = connectedNodeIds.has(node.id);
               const accent = getNodeAccent(node);
-              const boxWidth = node.kind === 'entry' || node.kind === 'doc' ? 240 : 185;
+              const boxWidth = getBoxWidth(node);
               const boxHeight = 32;
 
               return (

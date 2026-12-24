@@ -242,6 +242,8 @@ export function buildCatalogProjection(
   }
 
   // Entry nodes + edges
+  const linkedDocRoutes = new Set<string>();
+
   for (const entry of entries) {
     const entryNodeId = `entry:${entry.phase}:${entry.slug}`;
     nodes.push({
@@ -253,18 +255,25 @@ export function buildCatalogProjection(
       summary: entry.summary,
     });
 
-    addEdge(`phase:${entry.phase}`, entryNodeId);
-    for (const topic of entry.topics) {
-      const topicNodeId = `topic:${slugifyTopic(topic)}`;
-      addEdge(`phase:${entry.phase}`, topicNodeId);
-      addEdge(topicNodeId, entryNodeId);
+    if (entry.topics.length > 0) {
+      for (const topic of entry.topics) {
+        const topicNodeId = `topic:${slugifyTopic(topic)}`;
+        addEdge(`phase:${entry.phase}`, topicNodeId);
+        addEdge(topicNodeId, entryNodeId);
+      }
+    } else {
+      addEdge(`phase:${entry.phase}`, entryNodeId);
     }
     for (const doc of entry.linkedDocs) {
+      linkedDocRoutes.add(doc.route);
       addEdge(entryNodeId, `doc:${doc.route}`);
     }
   }
 
   // Doc nodes + edges
+  // Docs attached to an entry (project docs or entry-linked docs) are reached via
+  // Phase -> Topic -> Entry -> Doc to avoid redundant Topic -> Doc shortcuts.
+  // Standalone docs (not linked to any entry) still connect directly to their topics.
   for (const doc of docs) {
     const docNodeId = `doc:${doc.route}`;
     nodes.push({
@@ -275,16 +284,29 @@ export function buildCatalogProjection(
       summary: doc.summary,
     });
 
-    const docTopics = new Set<string>([...doc.topics, ...(doc.topic ? [doc.topic] : [])]);
-    if (doc.docKind === 'project' && doc.projectSlug) {
-      const parent = parentEntryByProjectSlug[doc.projectSlug];
-      if (parent) {
-        for (const t of parent.topics) docTopics.add(t);
-        addEdge(`phase:${parent.phase}`, docNodeId);
-      }
+    const isAttachedToEntry = linkedDocRoutes.has(doc.route);
+    if (isAttachedToEntry) {
+      continue;
     }
-    for (const topic of docTopics) {
-      addEdge(`topic:${slugifyTopic(topic)}`, docNodeId);
+
+    const docTopics = new Set<string>([...doc.topics, ...(doc.topic ? [doc.topic] : [])]);
+    const parent =
+      doc.docKind === 'project' && doc.projectSlug
+        ? parentEntryByProjectSlug[doc.projectSlug]
+        : undefined;
+    if (parent) {
+      for (const t of parent.topics) docTopics.add(t);
+    }
+    if (docTopics.size > 0) {
+      for (const topic of docTopics) {
+        const topicNodeId = `topic:${slugifyTopic(topic)}`;
+        if (parent) {
+          addEdge(`phase:${parent.phase}`, topicNodeId);
+        }
+        addEdge(topicNodeId, docNodeId);
+      }
+    } else if (parent) {
+      addEdge(`phase:${parent.phase}`, docNodeId);
     }
   }
 
@@ -296,4 +318,205 @@ export function buildCatalogProjection(
     graph: { nodes, edges },
     parentEntryByProjectSlug,
   };
+}
+
+export function getConnectedSubgraph(
+  graph: KnowledgeGraphData,
+  selectedId: string,
+): { nodeIds: Set<string>; edgeKeys: Set<string> } {
+  const nodeIds = new Set<string>();
+  const edgeKeys = new Set<string>();
+
+  if (!selectedId) {
+    return { nodeIds, edgeKeys };
+  }
+
+  const nodeMap = new Map<string, GraphNode>(graph.nodes.map((n) => [n.id, n]));
+  const selected = nodeMap.get(selectedId);
+  if (!selected) {
+    return { nodeIds, edgeKeys };
+  }
+
+  const allEdgeKeys = new Set<string>(graph.edges.map((e) => `${e.source}->${e.target}`));
+  const addHighlightedEdge = (source: string, target: string) => {
+    const key = `${source}->${target}`;
+    if (allEdgeKeys.has(key)) {
+      edgeKeys.add(key);
+      return true;
+    }
+    return false;
+  };
+
+  nodeIds.add(selectedId);
+
+  if (selected.kind === 'phase') {
+    const connectedEntries = new Set<string>();
+    for (const node of graph.nodes) {
+      if (node.kind === 'entry' && node.phase === selected.phase) {
+        connectedEntries.add(node.id);
+        nodeIds.add(node.id);
+      }
+    }
+
+    // Include docs linked to entries in this phase
+    const connectedDocs = new Set<string>();
+    for (const edge of graph.edges) {
+      if (connectedEntries.has(edge.source)) {
+        const targetNode = nodeMap.get(edge.target);
+        if (targetNode?.kind === 'doc') {
+          connectedDocs.add(targetNode.id);
+          nodeIds.add(targetNode.id);
+          edgeKeys.add(`${edge.source}->${edge.target}`);
+        }
+      }
+    }
+
+    // Include topics connected to this phase and highlight phase -> topic -> artifact paths
+    const connectedTopics = new Set<string>();
+    for (const edge of graph.edges) {
+      if (edge.source === selectedId) {
+        const targetNode = nodeMap.get(edge.target);
+        if (targetNode?.kind === 'topic') {
+          connectedTopics.add(targetNode.id);
+          nodeIds.add(targetNode.id);
+          edgeKeys.add(`${edge.source}->${edge.target}`);
+        } else if (targetNode?.kind === 'entry' || targetNode?.kind === 'doc') {
+          nodeIds.add(targetNode.id);
+          edgeKeys.add(`${edge.source}->${edge.target}`);
+        }
+      }
+    }
+
+    for (const edge of graph.edges) {
+      if (
+        connectedTopics.has(edge.source) &&
+        (connectedEntries.has(edge.target) || connectedDocs.has(edge.target))
+      ) {
+        edgeKeys.add(`${edge.source}->${edge.target}`);
+      }
+    }
+  } else if (selected.kind === 'topic') {
+    const connectedEntries = new Set<string>();
+    for (const edge of graph.edges) {
+      if (edge.target === selectedId) {
+        nodeIds.add(edge.source);
+        edgeKeys.add(`${edge.source}->${edge.target}`);
+      } else if (edge.source === selectedId) {
+        nodeIds.add(edge.target);
+        edgeKeys.add(`${edge.source}->${edge.target}`);
+        if (nodeMap.get(edge.target)?.kind === 'entry') {
+          connectedEntries.add(edge.target);
+        }
+      }
+    }
+
+    // Include docs attached to entries connected to this topic via Entry -> Doc
+    for (const edge of graph.edges) {
+      const targetNode = nodeMap.get(edge.target);
+      if (connectedEntries.has(edge.source) && targetNode?.kind === 'doc') {
+        nodeIds.add(edge.target);
+        edgeKeys.add(`${edge.source}->${edge.target}`);
+      }
+    }
+  } else if (selected.kind === 'entry') {
+    const phaseId = selected.phase ? `phase:${selected.phase}` : undefined;
+    if (phaseId && nodeMap.has(phaseId)) {
+      nodeIds.add(phaseId);
+    }
+
+    const connectedTopics: string[] = [];
+    for (const edge of graph.edges) {
+      if (edge.target === selectedId) {
+        const sourceNode = nodeMap.get(edge.source);
+        if (sourceNode?.kind === 'topic') {
+          connectedTopics.push(edge.source);
+          nodeIds.add(edge.source);
+          edgeKeys.add(`${edge.source}->${edge.target}`);
+        } else if (sourceNode?.kind === 'phase') {
+          nodeIds.add(edge.source);
+          edgeKeys.add(`${edge.source}->${edge.target}`);
+        }
+      } else if (edge.source === selectedId) {
+        const targetNode = nodeMap.get(edge.target);
+        if (targetNode?.kind === 'doc') {
+          nodeIds.add(edge.target);
+          edgeKeys.add(`${edge.source}->${edge.target}`);
+        }
+      }
+    }
+
+    if (phaseId) {
+      for (const topicId of connectedTopics) {
+        addHighlightedEdge(phaseId, topicId);
+      }
+    }
+  } else if (selected.kind === 'doc') {
+    const directTopics: string[] = [];
+    const linkedEntries: GraphNode[] = [];
+    const connectedPhaseIds = new Set<string>();
+
+    for (const edge of graph.edges) {
+      if (edge.target === selectedId) {
+        const sourceNode = nodeMap.get(edge.source);
+        if (sourceNode?.kind === 'topic') {
+          directTopics.push(edge.source);
+          nodeIds.add(edge.source);
+          edgeKeys.add(`${edge.source}->${edge.target}`);
+        } else if (sourceNode?.kind === 'entry') {
+          linkedEntries.push(sourceNode);
+          nodeIds.add(edge.source);
+          edgeKeys.add(`${edge.source}->${edge.target}`);
+        } else if (sourceNode?.kind === 'phase') {
+          connectedPhaseIds.add(edge.source);
+          nodeIds.add(edge.source);
+          edgeKeys.add(`${edge.source}->${edge.target}`);
+        }
+      }
+    }
+
+    // Trace backwards from linked entries: Phase -> Topic -> Entry -> Doc
+    for (const entry of linkedEntries) {
+      const phaseId = entry.phase ? `phase:${entry.phase}` : undefined;
+      if (phaseId && nodeMap.has(phaseId)) {
+        connectedPhaseIds.add(phaseId);
+        nodeIds.add(phaseId);
+      }
+      for (const edge of graph.edges) {
+        if (edge.target === entry.id) {
+          const sourceNode = nodeMap.get(edge.source);
+          if (sourceNode?.kind === 'topic') {
+            nodeIds.add(edge.source);
+            edgeKeys.add(`${edge.source}->${edge.target}`);
+            if (phaseId) {
+              addHighlightedEdge(phaseId, edge.source);
+            }
+          } else if (sourceNode?.kind === 'phase') {
+            connectedPhaseIds.add(edge.source);
+            nodeIds.add(edge.source);
+            edgeKeys.add(`${edge.source}->${edge.target}`);
+          }
+        }
+      }
+    }
+
+    // For standalone docs connected directly to topics, highlight incoming Phase -> Topic edges
+    for (const topicId of directTopics) {
+      let hasIncomingPhase = false;
+      for (const phaseId of connectedPhaseIds) {
+        if (addHighlightedEdge(phaseId, topicId)) {
+          hasIncomingPhase = true;
+        }
+      }
+      if (!hasIncomingPhase) {
+        for (const edge of graph.edges) {
+          if (edge.target === topicId && nodeMap.get(edge.source)?.kind === 'phase') {
+            nodeIds.add(edge.source);
+            edgeKeys.add(`${edge.source}->${edge.target}`);
+          }
+        }
+      }
+    }
+  }
+
+  return { nodeIds, edgeKeys };
 }
