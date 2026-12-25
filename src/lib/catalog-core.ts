@@ -1,4 +1,5 @@
 export type LabPhase = 'vapor' | 'liquid' | 'solid';
+export type LabIndexFilter = LabPhase | 'docs' | 'all';
 
 export interface DocSummary {
   id: string;
@@ -10,6 +11,7 @@ export interface DocSummary {
   projectSlug?: string;
   order: number;
   topics: string[];
+  repoUrl?: string;
 }
 
 export interface CatalogRepository {
@@ -519,4 +521,60 @@ export function getConnectedSubgraph(
   }
 
   return { nodeIds, edgeKeys };
+}
+
+export type LabIndexItem =
+  | { kind: 'entry'; entry: LabEntry }
+  | { kind: 'doc'; doc: DocSummary; topics: string[]; parentEntry?: LabEntry };
+
+export function resolveDocTopics(
+  doc: DocSummary,
+  parentEntryByProjectSlug: Record<string, LabEntry>,
+): string[] {
+  const topicSet = new Set<string>([...doc.topics, ...(doc.topic ? [doc.topic] : [])]);
+  if (doc.docKind === 'project' && doc.projectSlug) {
+    const parent = parentEntryByProjectSlug[doc.projectSlug];
+    if (parent) {
+      for (const topic of parent.topics) {
+        topicSet.add(topic);
+      }
+    }
+  }
+  return Array.from(topicSet);
+}
+
+export function filterLabIndexItems(
+  entries: LabEntry[],
+  docs: DocSummary[],
+  parentEntryByProjectSlug: Record<string, LabEntry>,
+  filter: LabIndexFilter,
+  selectedTopic: string,
+): LabIndexItem[] {
+  const items: LabIndexItem[] = [];
+
+  if (filter !== 'docs') {
+    for (const entry of entries) {
+      const matchesPhase = filter === 'all' || entry.phase === filter;
+      const matchesTopic = selectedTopic === 'all' || entry.topics.includes(selectedTopic);
+      if (matchesPhase && matchesTopic) {
+        items.push({ kind: 'entry', entry });
+      }
+    }
+  }
+
+  if (filter === 'all' || filter === 'docs') {
+    for (const doc of docs) {
+      const docTopics = resolveDocTopics(doc, parentEntryByProjectSlug);
+      const matchesTopic = selectedTopic === 'all' || docTopics.includes(selectedTopic);
+      if (matchesTopic) {
+        const parentEntry =
+          doc.docKind === 'project' && doc.projectSlug
+            ? parentEntryByProjectSlug[doc.projectSlug]
+            : undefined;
+        items.push({ kind: 'doc', doc, topics: docTopics, parentEntry });
+      }
+    }
+  }
+
+  return items;
 }

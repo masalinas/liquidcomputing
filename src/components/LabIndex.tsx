@@ -1,25 +1,38 @@
-import { getEntryRepositories, PHASE_META, type LabEntry, type LabPhase } from '../lib/catalog-core';
+import {
+  filterLabIndexItems,
+  getEntryRepositories,
+  PHASE_META,
+  type DocSummary,
+  type LabEntry,
+  type LabIndexFilter,
+  type LabPhase,
+} from '../lib/catalog-core';
 
 interface LabIndexProps {
   entries: LabEntry[];
+  docs: DocSummary[];
+  parentEntryByProjectSlug: Record<string, LabEntry>;
   topics: string[];
   phaseCounts: Record<LabPhase, number>;
-  selectedPhase: LabPhase | 'all';
+  selectedPhase: LabIndexFilter;
   selectedTopic: string;
-  onPhaseChange: (phase: LabPhase | 'all') => void;
+  onPhaseChange: (phase: LabIndexFilter) => void;
   onTopicChange: (topic: string) => void;
   onReset: () => void;
 }
 
-const PHASE_FILTERS: Array<{ value: LabPhase | 'all'; label: string }> = [
-  { value: 'all', label: 'All Phases' },
+const PHASE_FILTERS: Array<{ value: LabIndexFilter; label: string }> = [
+  { value: 'all', label: 'All' },
   { value: 'vapor', label: 'Vapor · Ideas' },
   { value: 'liquid', label: 'Liquid · PoCs' },
   { value: 'solid', label: 'Solid · Products' },
+  { value: 'docs', label: 'Docs' },
 ];
 
 export default function LabIndex({
   entries,
+  docs,
+  parentEntryByProjectSlug,
   topics,
   phaseCounts,
   selectedPhase,
@@ -28,11 +41,14 @@ export default function LabIndex({
   onTopicChange,
   onReset,
 }: LabIndexProps) {
-  const filtered = entries.filter((entry) => {
-    const matchesPhase = selectedPhase === 'all' || entry.phase === selectedPhase;
-    const matchesTopic = selectedTopic === 'all' || entry.topics.includes(selectedTopic);
-    return matchesPhase && matchesTopic;
-  });
+  const filtered = filterLabIndexItems(
+    entries,
+    docs,
+    parentEntryByProjectSlug,
+    selectedPhase,
+    selectedTopic,
+  );
+  const totalCount = entries.length + docs.length;
 
   const hasActiveFilters = selectedPhase !== 'all' || selectedTopic !== 'all';
 
@@ -47,13 +63,13 @@ export default function LabIndex({
             Curated Catalog Overview
           </h2>
           <p className="mt-1 text-sm" style={{ color: 'var(--lc-text-muted)' }}>
-            Scan every published idea, proof of concept, and product by maturity phase or technical domain.
+            Scan every published idea, proof of concept, product, and document by category or technical domain.
           </p>
         </div>
 
         <div className="font-mono text-xs" style={{ color: 'var(--lc-text-muted)' }} aria-live="polite">
           Showing <strong style={{ color: 'var(--lc-text-strong)' }}>{filtered.length}</strong> of{' '}
-          {entries.length} entries
+          {totalCount} items
         </div>
       </div>
 
@@ -62,11 +78,33 @@ export default function LabIndex({
         className="mb-6 flex flex-col gap-3 rounded-2xl border p-4 lg:flex-row lg:items-center lg:justify-between"
         style={{ borderColor: 'var(--lc-border)', backgroundColor: 'var(--lc-bg-elevated)' }}
       >
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter by maturity phase">
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter by maturity phase or documentation">
           {PHASE_FILTERS.map((filter) => {
             const active = selectedPhase === filter.value;
             const count =
-              filter.value === 'all' ? entries.length : phaseCounts[filter.value];
+              filter.value === 'all'
+                ? totalCount
+                : filter.value === 'docs'
+                  ? docs.length
+                  : phaseCounts[filter.value];
+            const activeStyle =
+              filter.value === 'all'
+                ? {
+                    borderColor: 'var(--lc-liquid)',
+                    backgroundColor: 'var(--lc-liquid-soft)',
+                    color: 'var(--lc-text-strong)',
+                  }
+                : filter.value === 'docs'
+                  ? {
+                      borderColor: 'var(--lc-liquid-2)',
+                      backgroundColor: 'var(--lc-liquid-soft)',
+                      color: 'var(--lc-text-strong)',
+                    }
+                  : {
+                      borderColor: `var(--lc-${filter.value})`,
+                      backgroundColor: `var(--lc-${filter.value}-soft)`,
+                      color: 'var(--lc-text-strong)',
+                    };
             return (
               <button
                 key={filter.value}
@@ -76,17 +114,7 @@ export default function LabIndex({
                 className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer"
                 style={
                   active
-                    ? {
-                        borderColor:
-                          filter.value === 'all'
-                            ? 'var(--lc-liquid)'
-                            : `var(--lc-${filter.value})`,
-                        backgroundColor:
-                          filter.value === 'all'
-                            ? 'var(--lc-liquid-soft)'
-                            : `var(--lc-${filter.value}-soft)`,
-                        color: 'var(--lc-text-strong)',
-                      }
+                    ? activeStyle
                     : {
                         borderColor: 'var(--lc-border)',
                         backgroundColor: 'var(--lc-surface)',
@@ -181,15 +209,135 @@ export default function LabIndex({
                     color: 'var(--lc-text-muted)',
                   }}
                 >
-                  <th className="px-4 py-3">Phase</th>
-                  <th className="px-4 py-3">Project / Idea</th>
+                  <th className="px-4 py-3">Type / Phase</th>
+                  <th className="px-4 py-3">Project / Doc</th>
                   <th className="hidden px-4 py-3 md:table-cell">Topics &amp; Stack</th>
-                  <th className="hidden px-4 py-3 lg:table-cell">Problem Summary</th>
+                  <th className="hidden px-4 py-3 lg:table-cell">Summary</th>
                   <th className="px-4 py-3 text-right">Links</th>
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((entry) => {
+                {filtered.map((item) => {
+                  if (item.kind === 'doc') {
+                    const { doc, topics: docTopics, parentEntry } = item;
+                    return (
+                      <tr
+                        key={`doc-${doc.route}`}
+                        className="border-b transition-colors last:border-b-0"
+                        style={{ borderColor: 'var(--lc-border)' }}
+                      >
+                        <td className="whitespace-nowrap px-4 py-4 align-top">
+                          <span
+                            className="phase-badge"
+                            style={{
+                              color: 'var(--lc-liquid-2)',
+                              backgroundColor: 'var(--lc-liquid-soft)',
+                              border: '1px solid var(--lc-liquid-border)',
+                            }}
+                          >
+                            Doc
+                          </span>
+                        </td>
+
+                        <td className="px-4 py-4 align-top">
+                          <a
+                            href={doc.route}
+                            className="font-semibold hover:underline"
+                            style={{ color: 'var(--lc-text-strong)' }}
+                          >
+                            {doc.title}
+                          </a>
+                          <p className="mt-1 text-xs leading-relaxed lg:hidden" style={{ color: 'var(--lc-text-muted)' }}>
+                            {doc.summary}
+                          </p>
+                          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                            <span
+                              className="rounded px-1.5 py-0.5 font-mono text-[10px]"
+                              style={{
+                                backgroundColor: 'var(--lc-surface)',
+                                color: 'var(--lc-text-muted)',
+                              }}
+                            >
+                              {doc.docKind === 'topic' ? 'Topic Guide' : 'Project Doc'}
+                            </span>
+                            {parentEntry && (
+                              <a
+                                href={parentEntry.route}
+                                className="rounded px-1.5 py-0.5 font-mono text-[10px] hover:underline"
+                                style={{
+                                  backgroundColor: `var(--lc-${parentEntry.phase}-soft)`,
+                                  color: `var(--lc-${parentEntry.phase})`,
+                                }}
+                              >
+                                {PHASE_META[parentEntry.phase].label}: {parentEntry.title}
+                              </a>
+                            )}
+                          </div>
+                        </td>
+
+                        <td className="hidden px-4 py-4 align-top md:table-cell">
+                          <div className="flex flex-wrap gap-1">
+                            {docTopics.map((topic) => (
+                              <button
+                                key={topic}
+                                type="button"
+                                onClick={() => onTopicChange(topic)}
+                                className="rounded border px-2 py-0.5 text-[11px] font-medium transition-colors cursor-pointer"
+                                style={{
+                                  borderColor: 'var(--lc-border)',
+                                  backgroundColor: 'var(--lc-surface)',
+                                  color: 'var(--lc-text)',
+                                }}
+                              >
+                                {topic}
+                              </button>
+                            ))}
+                          </div>
+                        </td>
+
+                        <td
+                          className="hidden max-w-sm px-4 py-4 align-top text-xs leading-relaxed lg:table-cell"
+                          style={{ color: 'var(--lc-text-muted)' }}
+                        >
+                          {doc.summary}
+                        </td>
+
+                        <td className="whitespace-nowrap px-4 py-4 text-right align-top">
+                          <div className="flex flex-col items-end gap-1.5 text-xs">
+                            <a
+                              href={doc.route}
+                              className="font-semibold hover:underline"
+                              style={{ color: 'var(--lc-liquid-2)' }}
+                            >
+                              Read &rarr;
+                            </a>
+                            {doc.repoUrl && (
+                              <a
+                                href={doc.repoUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="font-mono text-[11px] hover:underline"
+                                style={{ color: 'var(--lc-text-muted)' }}
+                              >
+                                GitHub &#8599;
+                              </a>
+                            )}
+                            {!doc.repoUrl && parentEntry && (
+                              <a
+                                href={parentEntry.route}
+                                className="font-mono text-[11px] hover:underline"
+                                style={{ color: 'var(--lc-text-muted)' }}
+                              >
+                                Overview &rarr;
+                              </a>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  }
+
+                  const { entry } = item;
                   const meta = PHASE_META[entry.phase];
                   const repositories = getEntryRepositories(entry);
                   return (

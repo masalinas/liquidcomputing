@@ -3,7 +3,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import HomeLabExplorer from '../components/HomeLabExplorer';
 import { getLabData } from '../lib/catalog';
 
-const { entries, topics, phaseCounts, graph } = await getLabData();
+const { entries, docs, topics, phaseCounts, graph, parentEntryByProjectSlug } = await getLabData();
 ---
 
 <BaseLayout
@@ -13,6 +13,8 @@ const { entries, topics, phaseCounts, graph } = await getLabData();
   <HomeLabExplorer
     client:load
     entries={entries}
+    docs={docs}
+    parentEntryByProjectSlug={parentEntryByProjectSlug}
     topics={topics}
     phaseCounts={phaseCounts}
     graph={graph}

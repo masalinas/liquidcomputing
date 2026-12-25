@@ -201,10 +201,22 @@ const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
       }
 
       <header class="mb-8 border-b pb-6" style="border-color: var(--lc-border);">
-        <div class="mb-2 flex flex-wrap items-center gap-2 font-mono text-xs" style="color: var(--lc-liquid);">
+        <div class="mb-2 flex flex-wrap items-center justify-between gap-2 font-mono text-xs" style="color: var(--lc-liquid);">
           <span data-pagefind-meta="phase">
             {doc.docKind === 'project' ? 'Project Docs' : `Topic · ${doc.topic}`}
           </span>
+          {!parentEntry && doc.repoUrl && (
+            <a
+              href={doc.repoUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-[11px] font-medium transition-colors hover:underline"
+              style="border-color: var(--lc-liquid-border); background-color: var(--lc-liquid-soft); color: var(--lc-text-strong);"
+              data-pagefind-ignore
+            >
+              GitHub Repo &#8599;
+            </a>
+          )}
         </div>
         <h1
           class="mb-3 text-3xl font-bold tracking-tight"

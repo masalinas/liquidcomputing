@@ -1,0 +1,201 @@
+---
+title: "Spring Boot 3.5 Microservices Architecture Guide"
+summary: "Bilingual Docs-as-Code reference guide (v1.2, English & Spanish PDFs) for designing, building, and governing microservices with Java 21 LTS and Spring Boot 3.5."
+docKind: "topic"
+topic: "Architecture"
+topics:
+  - "Architecture"
+repoUrl: "https://github.com/masalinas/doc-spring-software-architect"
+order: 1
+updatedAt: "2026-12-25"
+---
+
+![Software Architect Reference Guide: Microservices in Spring Boot 3.5](../../../../assets/docs/architecture/spring-boot-microservices-guide.png)
+
+## Compiled PDF Deliverables (v1.2)
+
+The primary output of [`masalinas/doc-spring-software-architect`](https://github.com/masalinas/doc-spring-software-architect) is a pair of distribution-ready, typeset PDF reference editions built with **Typst** and **Graphviz**, complete with clickable Tables of Contents and 89 verified PDF sidebar bookmarks (`/Outlines`).
+
+<div
+  class="not-prose my-6 rounded-2xl border p-5 sm:p-6"
+  style="border-color: var(--lc-liquid-border); background: linear-gradient(135deg, var(--lc-liquid-soft), var(--lc-bg-elevated));"
+>
+  <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+    <div>
+      <span
+        class="font-mono text-[11px] font-semibold uppercase tracking-wider"
+        style="color: var(--lc-liquid);"
+      >
+        PDF Reference Editions · v1.2
+      </span>
+      <h3 class="mt-1 text-lg font-bold" style="color: var(--lc-text-strong);">
+        Microservices Architecture in Spring Boot 3.5
+      </h3>
+    </div>
+    <span class="font-mono text-xs" style="color: var(--lc-text-muted);">
+      Java 21 LTS · 12 Modules · 6 Vector Diagrams
+    </span>
+  </div>
+
+  <div class="grid gap-4 sm:grid-cols-2">
+    <div
+      class="flex flex-col justify-between gap-4 rounded-xl border p-4"
+      style="border-color: var(--lc-liquid-border); background-color: var(--lc-surface);"
+    >
+      <div>
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-semibold text-sm" style="color: var(--lc-text-strong);">
+            English Edition (EN)
+          </span>
+          <span
+            class="rounded-full px-2 py-0.5 font-mono text-[10px] uppercase"
+            style="background-color: var(--lc-liquid-soft); color: var(--lc-liquid);"
+          >
+            43 pages · 432 KB
+          </span>
+        </div>
+        <p class="mt-1.5 text-xs leading-relaxed" style="color: var(--lc-text-muted);">
+          Full English edition with 89 verified bookmarks and 6 English SVG vector diagrams.
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <a
+          href="/docs/guia-arquitectura-microservicios-springboot-3.5_en.pdf"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center justify-center rounded-lg border px-3.5 py-2 font-mono text-xs font-semibold transition-opacity hover:opacity-90"
+          style="border-color: var(--lc-liquid); background-color: var(--lc-liquid); color: var(--lc-bg);"
+        >
+          Open PDF (EN) &#8599;
+        </a>
+        <a
+          href="/docs/guia-arquitectura-microservicios-springboot-3.5_en.pdf"
+          download="guia-arquitectura-microservicios-springboot-3.5_en.pdf"
+          class="inline-flex items-center justify-center rounded-lg border px-3.5 py-2 font-mono text-xs font-medium transition-colors"
+          style="border-color: var(--lc-border-strong); background-color: var(--lc-bg-elevated); color: var(--lc-text-strong);"
+        >
+          Download
+        </a>
+      </div>
+    </div>
+
+    <div
+      class="flex flex-col justify-between gap-4 rounded-xl border p-4"
+      style="border-color: var(--lc-border); background-color: var(--lc-surface);"
+    >
+      <div>
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-semibold text-sm" style="color: var(--lc-text-strong);">
+            Spanish Edition (ES)
+          </span>
+          <span
+            class="rounded-full px-2 py-0.5 font-mono text-[10px] uppercase"
+            style="background-color: var(--lc-solid-soft); color: var(--lc-solid);"
+          >
+            44 pages · 447 KB
+          </span>
+        </div>
+        <p class="mt-1.5 text-xs leading-relaxed" style="color: var(--lc-text-muted);">
+          Edición completa en español (`guia-arquitectura-microservicios-springboot-3.5.pdf`) con 89 marcadores y 6 diagramas vectoriales.
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <a
+          href="/docs/guia-arquitectura-microservicios-springboot-3.5.pdf"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center justify-center rounded-lg border px-3.5 py-2 font-mono text-xs font-semibold transition-colors"
+          style="border-color: var(--lc-solid-border); background-color: var(--lc-solid-soft); color: var(--lc-text-strong);"
+        >
+          Open PDF (ES) &#8599;
+        </a>
+        <a
+          href="/docs/guia-arquitectura-microservicios-springboot-3.5.pdf"
+          download="guia-arquitectura-microservicios-springboot-3.5.pdf"
+          class="inline-flex items-center justify-center rounded-lg border px-3.5 py-2 font-mono text-xs font-medium transition-colors"
+          style="border-color: var(--lc-border-strong); background-color: var(--lc-bg-elevated); color: var(--lc-text-strong);"
+        >
+          Download
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <details
+    class="mt-4 rounded-xl border"
+    style="border-color: var(--lc-border); background-color: var(--lc-surface);"
+  >
+    <summary
+      class="cursor-pointer select-none px-4 py-3 font-mono text-xs font-semibold"
+      style="color: var(--lc-text-strong);"
+    >
+      Preview PDF inline (English Edition)
+    </summary>
+    <div class="border-t p-3" style="border-color: var(--lc-border);">
+      <iframe
+        src="/docs/guia-arquitectura-microservicios-springboot-3.5_en.pdf#view=FitH"
+        title="Spring Boot 3.5 Microservices Architecture Guide (English PDF)"
+        class="h-[680px] w-full rounded-lg border"
+        style="border-color: var(--lc-border); background-color: #ffffff;"
+        loading="lazy"
+      />
+    </div>
+  </details>
+</div>
+
+## Mission & Unified Domain
+
+Rather than explaining architectural patterns in isolation, the guide anchors every comparison on a single, realistic domain (**`order-service`**: orders, inventory, and domain events). This enables side-by-side, real-code evaluation across three structural styles:
+
+- **Horizontal Layered Architecture** (*package-by-layer*)
+- **Vertical Layered Architecture** (*package-by-feature / Vertical Slice*)
+- **Hexagonal Architecture** (*Ports and Adapters*)
+
+Beyond structural topology, the reference covers the complete production lifecycle of a Spring Boot 3.5 microservice—from persistence and transactions to resilience, API contracts, security, distributed tracing, and automated architecture fitness functions.
+
+## What the Guide Covers (12 Modules)
+
+The reference is organized into an **Executive Summary (`00`)** followed by **11 technical chapters (`01`–`11`)**:
+
+1. **Cross-cutting principles and best practices**
+2. **Layered architecture: horizontal vs. vertical**
+3. **Hexagonal architecture (ports and adapters)**
+4. **Architectural decision matrix**
+5. **Complementary libraries** (MapStruct, pragmatic Lombok with Java 21 `record` types)
+6. **Persistence and transactions** (Spring Data JPA / Hibernate, `@Transactional`, Flyway, *Transactional Outbox*)
+7. **Communication, resilience, and events** (REST / HTTP clients, event-driven messaging, Resilience4j)
+8. **API documentation with OpenAPI 3** (SpringDoc)
+9. **Microservices security** (Spring Security, OAuth2 / JWT)
+10. **Observability and distributed tracing** (OpenTelemetry, Micrometer)
+11. **Testing and architectural governance with ArchUnit** (Testcontainers, automated architecture rules)
+
+### Vector Diagrams Included
+
+Both editions embed **6 custom Graphviz SVG vector diagrams** generated from declarative `.dot` sources:
+
+1. Horizontal vs. vertical layers
+2. Hexagonal architecture (ports and adapters)
+3. Architectural decision flow
+4. Communication and resilience topology
+5. *Transactional Outbox* pattern
+6. Distributed tracing with OpenTelemetry
+
+## Docs-as-Code Publishing Pipeline
+
+The source repository [`masalinas/doc-spring-software-architect`](https://github.com/masalinas/doc-spring-software-architect) treats technical documentation with the same rigor as production code:
+
+| Component | Technology | Role |
+| --- | --- | --- |
+| **Editorial typesetting** | Typst (`>= 0.12`) | Compiles `src/main.typ` (ES), `src/main_en.typ` (EN), and shared `src/theme.typ`. |
+| **Vector diagrams** | Graphviz (`dot`) | Builds localized `.svg` diagrams from declarative `.dot` sources in `diagrams/`. |
+| **Build automation** | GNU Make (`Makefile`) | Orchestrates diagram rendering, per-language PDF builds, and checks. |
+| **Automated validation** | Python 3 (stdlib) | Verifies PDF integrity, page counts, and `/Outlines` bookmarks via `scripts/verify_pdf.py`. |
+| **Change tracking** | OpenSpec (`openspec/`) | Specification-driven evolution of chapters and diagrams. |
+
+To rebuild and validate both PDFs locally from the upstream repository:
+
+```bash
+git clone https://github.com/masalinas/doc-spring-software-architect.git
+cd doc-spring-software-architect
+make clean && make check-all
+```

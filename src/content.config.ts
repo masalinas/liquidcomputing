@@ -55,6 +55,7 @@ const docs = defineCollection({
       projectSlug: z.string().min(1).optional(),
       order: z.number().int().default(100),
       topics: z.array(z.string().min(1)).default([]),
+      repoUrl: z.string().url().optional(),
       updatedAt: z.string().optional(),
     })
     .superRefine((data, ctx) => {

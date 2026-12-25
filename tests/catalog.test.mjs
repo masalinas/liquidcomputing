@@ -2,9 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   buildCatalogProjection,
+  filterLabIndexItems,
   getConnectedSubgraph,
   getEntryRepositories,
   normalizeDocRoute,
+  resolveDocTopics,
   slugifyTopic,
 } from '../src/lib/catalog-core.ts';
 
@@ -328,4 +330,172 @@ test('getEntryRepositories normalizes single repoUrl, multi-repo list, and empty
     }),
     multiRepos,
   );
+});
+
+test('standalone topic docs preserve repoUrl and connect directly to their topic in the Knowledge Map', () => {
+  const projection = buildCatalogProjection(
+    [
+      {
+        slug: 'coin-machine',
+        title: 'Coin Machine',
+        summary: 'Architecture experiment.',
+        phase: 'liquid',
+        topics: ['Architecture'],
+        stack: ['Java'],
+        status: 'active',
+        relatedDocs: [],
+        featured: false,
+      },
+    ],
+    [
+      {
+        id: 'topics/architecture/spring-boot-microservices-guide.mdx',
+        route: '/docs/architecture/spring-boot-microservices-guide',
+        title: 'Spring Boot 3.5 Microservices Architecture Guide',
+        summary: 'Bilingual Docs-as-Code reference guide.',
+        docKind: 'topic',
+        topic: 'Architecture',
+        order: 1,
+        topics: ['Architecture'],
+        repoUrl: 'https://github.com/masalinas/doc-spring-software-architect',
+      },
+    ],
+  );
+
+  const guide = projection.docs.find(
+    (d) => d.route === '/docs/architecture/spring-boot-microservices-guide',
+  );
+  assert.ok(guide);
+  assert.equal(guide.repoUrl, 'https://github.com/masalinas/doc-spring-software-architect');
+
+  const archTopic = `topic:${slugifyTopic('Architecture')}`;
+  const docId = 'doc:/docs/architecture/spring-boot-microservices-guide';
+  assert.ok(
+    projection.graph.edges.some((edge) => edge.source === archTopic && edge.target === docId),
+  );
+
+  const sub = getConnectedSubgraph(projection.graph, docId);
+  assert.ok(sub.nodeIds.has(archTopic));
+  assert.ok(sub.nodeIds.has('phase:liquid'));
+  assert.ok(sub.edgeKeys.has(`phase:liquid->${archTopic}`));
+  assert.ok(sub.edgeKeys.has(`${archTopic}->${docId}`));
+});
+
+test('filterLabIndexItems supports all, phase, docs, and topic filters with consistent totals', () => {
+  const projection = buildCatalogProjection(
+    [
+      {
+        slug: 'agentic-ops',
+        title: 'Agentic Ops',
+        summary: 'Vapor idea.',
+        phase: 'vapor',
+        topics: ['Architecture'],
+        stack: ['Kubernetes'],
+        status: 'draft',
+        relatedDocs: [],
+        featured: false,
+      },
+      {
+        slug: 'poc-keycloak',
+        title: 'Keycloak PoC',
+        summary: 'Liquid PoC.',
+        phase: 'liquid',
+        topics: ['IAM & Security', 'Architecture'],
+        stack: ['Keycloak'],
+        status: 'active',
+        relatedDocs: [],
+        featured: true,
+      },
+      {
+        slug: 'llamad',
+        title: 'Llamad',
+        summary: 'Solid product.',
+        phase: 'solid',
+        topics: ['AI & Deep Learning'],
+        stack: ['Python'],
+        status: 'stable',
+        relatedDocs: [],
+        featured: true,
+      },
+    ],
+    [
+      {
+        id: 'topics/architecture/spring-boot-microservices-guide.mdx',
+        route: '/docs/architecture/spring-boot-microservices-guide',
+        title: 'Spring Boot 3.5 Microservices Architecture Guide',
+        summary: 'Standalone topic guide.',
+        docKind: 'topic',
+        topic: 'Architecture',
+        order: 1,
+        topics: ['Architecture'],
+        repoUrl: 'https://github.com/masalinas/doc-spring-software-architect',
+      },
+      {
+        id: 'projects/poc-keycloak/setup.mdx',
+        route: '/docs/projects/poc-keycloak/setup',
+        title: 'Keycloak Setup',
+        summary: 'Project setup doc.',
+        docKind: 'project',
+        projectSlug: 'poc-keycloak',
+        order: 2,
+        topics: [],
+      },
+    ],
+  );
+
+  const { entries, docs, parentEntryByProjectSlug } = projection;
+
+  // Inherited parent entry topics are resolved for project docs
+  const projectDoc = docs.find((d) => d.route === '/docs/projects/poc-keycloak/setup');
+  assert.ok(projectDoc);
+  assert.deepEqual(
+    resolveDocTopics(projectDoc, parentEntryByProjectSlug).sort(),
+    ['Architecture', 'IAM & Security'],
+  );
+
+  // Totals add up: All = Vapor + Liquid + Solid + Docs
+  const allItems = filterLabIndexItems(entries, docs, parentEntryByProjectSlug, 'all', 'all');
+  const vaporItems = filterLabIndexItems(entries, docs, parentEntryByProjectSlug, 'vapor', 'all');
+  const liquidItems = filterLabIndexItems(entries, docs, parentEntryByProjectSlug, 'liquid', 'all');
+  const solidItems = filterLabIndexItems(entries, docs, parentEntryByProjectSlug, 'solid', 'all');
+  const docItems = filterLabIndexItems(entries, docs, parentEntryByProjectSlug, 'docs', 'all');
+
+  assert.equal(allItems.length, entries.length + docs.length);
+  assert.equal(
+    allItems.length,
+    vaporItems.length + liquidItems.length + solidItems.length + docItems.length,
+  );
+  assert.equal(docItems.length, 2);
+  assert.ok(docItems.every((item) => item.kind === 'doc'));
+
+  // Combined Docs + Topic filter
+  const archDocs = filterLabIndexItems(
+    entries,
+    docs,
+    parentEntryByProjectSlug,
+    'docs',
+    'Architecture',
+  );
+  assert.equal(archDocs.length, 2);
+
+  const iamDocs = filterLabIndexItems(
+    entries,
+    docs,
+    parentEntryByProjectSlug,
+    'docs',
+    'IAM & Security',
+  );
+  assert.equal(iamDocs.length, 1);
+  assert.equal(iamDocs[0].kind, 'doc');
+  assert.equal(iamDocs[0].doc.route, '/docs/projects/poc-keycloak/setup');
+
+  // Empty combination
+  const aiDocs = filterLabIndexItems(
+    entries,
+    docs,
+    parentEntryByProjectSlug,
+    'docs',
+    'AI & Deep Learning',
+  );
+  assert.equal(aiDocs.length, 0);
 });

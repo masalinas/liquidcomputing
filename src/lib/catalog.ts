@@ -33,6 +33,7 @@ export async function getLabData() {
     projectSlug: doc.data.projectSlug,
     order: doc.data.order,
     topics: doc.data.topics,
+    repoUrl: doc.data.repoUrl,
   }));
 
   const rawEntries: RawCatalogEntry[] = [
