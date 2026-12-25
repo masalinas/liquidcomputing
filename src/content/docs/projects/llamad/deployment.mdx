@@ -1,10 +1,10 @@
 ---
-title: "Llamad Deployment Guide"
-summary: "End-to-end Docker Compose, multi-CUDA image publishing, and bare-metal deployment guide for Llamad coordinator and GPU worker nodes."
+title: "llamad Deployment Guide"
+summary: "End-to-end Docker Compose, multi-CUDA image publishing, and bare-metal deployment guide for llamad coordinator and GPU worker nodes."
 docKind: "project"
 projectSlug: "llamad"
 topics:
-  - "AI & Deep Learning"
+  - "AI & GPU"
 order: 1
 updatedAt: "2026-12-22"
 ---
@@ -187,4 +187,4 @@ Vite proxies `/api/*` to `http://localhost:8080` by default (override with `VITE
    - Always replace the default `AGENT_TOKEN=changeme` with a high-entropy secret.
    - Both binaries (`LLAMA_SERVER_BIN`, `RPC_SERVER_BIN`) are pinned locally via environment variables and invoked without a shell (`create_subprocess_exec`), preventing arbitrary command injection over HTTP.
 
-Return to the [Llamad Product Overview](/products/llamad) for architecture highlights and interface screenshots.
+Return to the [llamad Product Overview](/products/llamad) for architecture highlights and interface screenshots.

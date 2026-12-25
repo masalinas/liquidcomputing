@@ -1,0 +1,101 @@
+---
+title: "Veradoc"
+summary: "Self-hosted Private RAG platform for teams combining MinIO event-driven document ingestion, LanceDB vector persistence, Ollama local inference, FastAPI + LangChain + OCR, an Angular 20 portal, and one-line Docker Compose CPU/GPU deployment."
+phase: "solid"
+topics:
+  - "AI & RAG"
+  - "Architecture"
+stack:
+  - "Python"
+  - "FastAPI"
+  - "Angular 20"
+  - "MinIO"
+  - "LanceDB"
+  - "Ollama"
+  - "LangChain"
+  - "Tesseract OCR"
+  - "Docker Compose"
+  - "Cloudflare Workers"
+websiteUrl: "https://veradoc.ai"
+repositories:
+  - label: "Backend"
+    url: "https://github.com/Veradoc/veradoc-back"
+    role: "FastAPI, MinIO event webhooks, LanceDB vector store, Ollama, LangChain & Tesseract OCR"
+  - label: "Portal UI"
+    url: "https://github.com/Veradoc/veradoc-ui"
+    role: "Angular 20 private RAG portal with user management and Google OAuth"
+  - label: "Web & Installer"
+    url: "https://github.com/Veradoc/veradoc-web"
+    role: "veradoc.ai product site, one-line installer (macOS/Linux/Windows) & Docker Compose profiles"
+  - label: "Telemetry"
+    url: "https://github.com/Veradoc/veradoc-telemetry"
+    role: "Cloudflare Workers + KV anonymous deployment observability endpoint"
+status: "stable"
+relatedDocs:
+  - "/docs/projects/veradoc/deployment"
+featured: true
+updatedAt: "2026-12-25"
+---
+
+## Overview
+
+Teams handling sensitive legal, engineering, medical, or financial documents rarely want to upload internal PDFs and scanned records to third-party SaaS AI endpoints. **Veradoc** ([veradoc.ai](https://veradoc.ai)) is a self-hosted **Private RAG** platform designed to run entirely on your own hardware—from a developer workstation to an on-premises NVIDIA GPU server—keeping raw files, extracted chunks, vector embeddings, and LLM inference strictly inside your private network.
+
+![Veradoc event-driven Private RAG architecture combining MinIO buckets and bucket notifications, FastAPI webhooks, LangChain and Unstructured chunking, LanceDB vector persistence on MinIO, and local Ollama inference](../../assets/products/veradoc/rag-minio.jpg)
+
+## Four-Repository Architecture
+
+Veradoc cleanly separates core RAG ingestion, user interface, distribution/deployment, and edge telemetry into four focused repositories:
+
+| Repository | Role | Key Technologies |
+| --- | --- | --- |
+| [**`Veradoc/veradoc-back`**](https://github.com/Veradoc/veradoc-back) | Event-driven RAG backend, document chunking, OCR, vector indexing, auth & chat API | FastAPI, `fastapi-users`, LangChain, Unstructured, Tesseract OCR, MinIO, LanceDB, Ollama |
+| [**`Veradoc/veradoc-ui`**](https://github.com/Veradoc/veradoc-ui) | Team web portal for document management, authentication, and private RAG chat | Angular 20, TypeScript, Nginx runtime `envsubst` (`env.js`), Google OAuth |
+| [**`Veradoc/veradoc-web`**](https://github.com/Veradoc/veradoc-web) | Official product portal ([veradoc.ai](https://veradoc.ai)), one-line installers (`install.sh` / `install.ps1`) & Compose stacks | Docker Compose (`docker-base.yml`, `docker-llm.yml`, `docker-llm-gpu.yml`), Bash / PowerShell |
+| [**`Veradoc/veradoc-telemetry`**](https://github.com/Veradoc/veradoc-telemetry) | Lightweight anonymous deployment observability | Cloudflare Workers, Cloudflare KV (`TELEMETRY` namespace) |
+
+```text
+  [veradoc.ai] (veradoc-web)
+    |-- One-line installer (install.sh / install.ps1) + Docker Compose (CPU / GPU)
+    |-- Anonymous install ping --> [Cloudflare Worker + KV] (veradoc-telemetry)
+
+  Self-Hosted Private Stack (Docker Compose: veradoc-net)
+    [Angular 20 Portal :4200] (veradoc-ui)
+               |  (entrypoint envsubst -> env.js with HOST_IP)
+               v
+    [FastAPI Backend :8808] (veradoc-back: FastAPI-users, LangChain, Unstructured, OCR)
+       |                     |                          |
+       v                     v                          v
+  [MinIO :9000/:9001]   [LanceDB]                [Ollama :11434]
+  (buckets + webhook    (serverless vector DB    (Llama-3.2-3B-Instruct +
+   event notifications)  persisted in MinIO)      multilingual-e5-large-instruct)
+```
+
+## Event-Driven Private RAG Pipeline
+
+1. **Object Storage as Single Source of Truth (`MinIO`):** Raw documents, processed chunk metadata, and the **LanceDB** vector store are all persisted directly in MinIO buckets (`custom-corpus` and `warehouse`), eliminating external vector database servers.
+2. **Webhook-Triggered Ingestion & OCR:** Adding or deleting files in MinIO triggers bucket notification webhooks consumed by FastAPI. Documents are parsed with **Unstructured**, **LangChain**, and **Tesseract OCR** (supporting scanned PDFs and images) before chunking.
+3. **Local Embeddings & Inference (`Ollama`):** Embeddings (`multilingual-e5-large-instruct` / `nomic-embed-text`) and chat generation (`Llama-3.2-3B-Instruct` / `Phi-3-128K`) run locally through Ollama's OpenAI-compatible API, with automatic model pull and warm-up sidecars in Docker Compose.
+4. **Private Team Portal (`Angular 20`):** Authenticated workspace (`fastapi-users` + optional Google OAuth) where teams query their private corpus with grounded answers and zero external data egress.
+
+## Interface & Observability Previews
+
+### Private RAG Chat Workspace
+
+![Veradoc private RAG chat interface answering grounded questions over uploaded corporate documents](../../assets/products/veradoc/chat-agent.png)
+
+### Serverless Deployment Telemetry (Cloudflare Workers + KV)
+
+To track installation health without running a dedicated analytics stack, [`veradoc-telemetry`](https://github.com/Veradoc/veradoc-telemetry) uses a zero-cost **Cloudflare Worker** backed by **Cloudflare KV** (100k requests/day free tier) to record anonymous deployment pings from the installer scripts.
+
+![Cloudflare Workers and KV telemetry pipeline recording anonymous Veradoc deployment events](../../assets/products/veradoc/cloudflare-telemetry.png)
+
+## Quick Start
+
+Deploy the complete private stack with a single command (Linux / macOS):
+
+```bash
+curl -fsSL https://veradoc.ai/install.sh | bash
+```
+
+For full Docker Compose CPU vs. NVIDIA GPU setup, runtime `HOST_IP` injection, default login credentials, and Cloudflare telemetry instructions, see the [Veradoc Deployment & Operations Guide](/docs/projects/veradoc/deployment).

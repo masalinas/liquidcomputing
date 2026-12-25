@@ -1,9 +1,9 @@
 ---
-title: "Llamad"
+title: "llamad"
 summary: "Distributed GPU cluster control plane for llama.cpp (llama-server and rpc-server) providing web orchestration, live NVIDIA VRAM telemetry, proportional tensor-split controls, and multi-CUDA Docker delivery."
 phase: "solid"
 topics:
-  - "AI & Deep Learning"
+  - "AI & GPU"
 stack:
   - "llama.cpp"
   - "Python"
@@ -26,9 +26,9 @@ updatedAt: "2026-12-22"
 
 Running large quantized LLMs (such as 70B models) across multiple NVIDIA Linux hosts with `llama.cpp` (`rpc-server` + `llama-server`) normally means assembling long, error-prone CLI invocations (`-m`, `--rpc`, `-ngl`, `-sm`, `-ts`, `-c`, `-fa`, `-ctk`, `-ctv`) with no centralized visibility into per-node VRAM or process health.
 
-**Llamad** wraps distributed `llama.cpp` inference in a structured, contract-first control plane: a FastAPI coordinator, lightweight GPU node agents, a React operator portal with real-time Server-Sent Events (SSE), and self-contained multi-CUDA Docker images.
+**llamad** wraps distributed `llama.cpp` inference in a structured, contract-first control plane: a FastAPI coordinator, lightweight GPU node agents, a React operator portal with real-time Server-Sent Events (SSE), and self-contained multi-CUDA Docker images.
 
-![Llamad platform architecture showing the React Web Operator Portal, FastAPI Cluster Coordinator with SQLite and llama-server, and authenticated NVIDIA GPU Worker Nodes running llamad-agent and rpc-server](../../assets/products/llamad/llamad-overview.png)
+![llamad platform architecture showing the React Web Operator Portal, FastAPI Cluster Coordinator with SQLite and llama-server, and authenticated NVIDIA GPU Worker Nodes running llamad-agent and rpc-server](../../assets/products/llamad/llamad-overview.png)
 
 ## Control Plane Architecture
 
@@ -61,43 +61,43 @@ flowchart LR
 
 Monitor every local and remote NVIDIA host, inspect real-time VRAM usage, temperature, and utilization streamed via SSE, and start or stop `rpc-server` directly from the dashboard.
 
-![Llamad Cluster Nodes view showing registered NVIDIA hosts, live GPU VRAM telemetry, and rpc-server status](../../assets/products/llamad/cluster_nodes.png)
+![llamad Cluster Nodes view showing registered NVIDIA hosts, live GPU VRAM telemetry, and rpc-server status](../../assets/products/llamad/cluster_nodes.png)
 
 ### Registering a GPU Node
 
 Add local or remote NVIDIA Linux workers with host, agent port, and RPC port settings.
 
-![Llamad Node registration form for configuring local or remote GPU worker hosts](../../assets/products/llamad/node_form.png)
+![llamad Node registration form for configuring local or remote GPU worker hosts](../../assets/products/llamad/node_form.png)
 
 ### Model Catalog (Ollama & GGUF)
 
 Inspect discovered Ollama manifests/blobs (`sha256-*`) and allowlisted `.gguf` files available for cluster deployments.
 
-![Llamad Models view listing resolved Ollama manifests and local GGUF model files](../../assets/products/llamad/models.png)
+![llamad Models view listing resolved Ollama manifests and local GGUF model files](../../assets/products/llamad/models.png)
 
 ### Deployment Configuration & Tensor Split
 
 Select target GPU nodes, adjust proportional tensor split (`-ts`) ratios visually, and preview the exact validated `llama-server` command before launch.
 
-![Llamad Deployment form with GPU selection, proportional tensor-split sliders, and live command preview](../../assets/products/llamad/deployment_form.png)
+![llamad Deployment form with GPU selection, proportional tensor-split sliders, and live command preview](../../assets/products/llamad/deployment_form.png)
 
 ### Active Deployments & Live Logs
 
 Track model loading (`503 -> 200` `/health` polling), manage lifecycle actions, and open real-time SSE log drawers.
 
-![Llamad Deployments list displaying running llama-server instances, ports, status badges, and lifecycle controls](../../assets/products/llamad/deployments.png)
+![llamad Deployments list displaying running llama-server instances, ports, status badges, and lifecycle controls](../../assets/products/llamad/deployments.png)
 
 ### Reusable Presets
 
 Save and reuse validated multi-GPU deployment configurations persisted in SQLite.
 
-![Llamad Presets view showing saved reusable multi-GPU deployment profiles](../../assets/products/llamad/presets.png)
+![llamad Presets view showing saved reusable multi-GPU deployment profiles](../../assets/products/llamad/presets.png)
 
 ### Llama Web CLI
 
 Interact with deployed models directly from the integrated browser interface.
 
-![Llamad integrated Llama Web CLI interface connected to a deployed model](../../assets/products/llamad/ollama_web_cli.png)
+![llamad integrated Llama Web CLI interface connected to a deployed model](../../assets/products/llamad/ollama_web_cli.png)
 
 ## Quick Deployment (Docker Compose)
 
@@ -117,7 +117,7 @@ docker compose --profile agent pull
 docker compose --profile agent up -d
 ```
 
-For full environment configuration, CUDA driver compatibility (`cuda12.8` vs. `cuda12.4`), custom image publishing (`publish.sh` / CI), and bare-metal setup, see the [Llamad Deployment Guide](/docs/projects/llamad/deployment).
+For full environment configuration, CUDA driver compatibility (`cuda12.8` vs. `cuda12.4`), custom image publishing (`publish.sh` / CI), and bare-metal setup, see the [llamad Deployment Guide](/docs/projects/llamad/deployment).
 
 ## Contract Parity & Verification
 

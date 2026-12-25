@@ -29,6 +29,7 @@ export interface RawCatalogEntry {
   stack: string[];
   repoUrl?: string;
   repositories?: CatalogRepository[];
+  websiteUrl?: string;
   status: 'draft' | 'active' | 'stable' | 'archived';
   relatedDocs: string[];
   featured: boolean;

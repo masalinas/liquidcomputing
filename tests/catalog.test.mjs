@@ -499,3 +499,34 @@ test('filterLabIndexItems supports all, phase, docs, and topic filters with cons
   );
   assert.equal(aiDocs.length, 0);
 });
+
+test('multi-repo product preserves websiteUrl and repositories metadata', () => {
+  const projection = buildCatalogProjection(
+    [
+      {
+        slug: 'veradoc',
+        title: 'Veradoc',
+        summary: 'Self-hosted private RAG platform.',
+        phase: 'solid',
+        topics: ['AI & RAG', 'Architecture'],
+        stack: ['FastAPI', 'Angular 20', 'MinIO', 'LanceDB', 'Ollama'],
+        websiteUrl: 'https://veradoc.ai',
+        repositories: [
+          { label: 'Backend', url: 'https://github.com/Veradoc/veradoc-back' },
+          { label: 'Portal UI', url: 'https://github.com/Veradoc/veradoc-ui' },
+          { label: 'Web & Installer', url: 'https://github.com/Veradoc/veradoc-web' },
+          { label: 'Telemetry', url: 'https://github.com/Veradoc/veradoc-telemetry' },
+        ],
+        status: 'stable',
+        relatedDocs: [],
+        featured: true,
+      },
+    ],
+    [],
+  );
+
+  const veradoc = projection.entries.find((e) => e.slug === 'veradoc');
+  assert.ok(veradoc);
+  assert.equal(veradoc.websiteUrl, 'https://veradoc.ai');
+  assert.equal(getEntryRepositories(veradoc).length, 4);
+});

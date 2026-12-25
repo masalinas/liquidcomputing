@@ -14,6 +14,7 @@ const baseCatalogFields = {
   stack: z.array(z.string().min(1)),
   repoUrl: z.string().url().optional(),
   repositories: z.array(repositorySchema).default([]),
+  websiteUrl: z.string().url().optional(),
   status: z.enum(['draft', 'active', 'stable', 'archived']).default('active'),
   relatedDocs: z.array(z.string().min(1)).default([]),
   featured: z.boolean().default(false),

@@ -1,0 +1,85 @@
+---
+title: "Veradoc Deployment & Operations Guide"
+summary: "Self-hosted deployment guide for Veradoc covering the one-line installer, Docker Compose CPU and NVIDIA GPU profiles, runtime Angular API URL injection, and Cloudflare Workers telemetry."
+docKind: "project"
+projectSlug: "veradoc"
+topics:
+  - "AI & RAG"
+  - "Architecture"
+order: 1
+updatedAt: "2026-12-25"
+---
+
+## One-Line Installation
+
+The [`Veradoc/veradoc-web`](https://github.com/Veradoc/veradoc-web) repository distributes cross-platform installers hosted at [veradoc.ai](https://veradoc.ai) that detect your host IP, configure the Angular portal's runtime API endpoint, and launch the full Docker Compose stack.
+
+### Linux & macOS
+
+```bash
+curl -fsSL https://veradoc.ai/install.sh | bash
+```
+
+### Windows (PowerShell)
+
+```powershell
+irm https://veradoc.ai/install.ps1 | iex
+```
+
+Once the containers finish starting and Ollama warms up the models, open the portal at `http://<HOST_IP>:4200` using the default bootstrap credentials:
+
+- **Email:** `admin@veradoc.ai`
+- **Password:** `password`
+
+## How Runtime Configuration Works
+
+To avoid rebuilding the Angular 20 image for every LAN host IP, the installer injects `HOST_IP` at container startup:
+
+```text
+deploy.sh runs
+  -> detects host IP (e.g., 192.168.1.50)
+  -> sets API_URL=http://192.168.1.50:8808
+  -> docker compose up
+       -> veradoc-ui container starts
+            -> entrypoint.sh runs envsubst
+                 -> generates /usr/share/nginx/html/env.js
+                      -> Angular reads window.__env.apiUrl
+```
+
+## Docker Compose Stack Profiles
+
+The deployment bundle in [`veradoc-web/compose/`](https://github.com/Veradoc/veradoc-web) is split into composable profiles on a shared `veradoc-net` Docker network:
+
+| Compose File | Services & Purpose |
+| --- | --- |
+| **`docker-base.yml`** | **MinIO** (`:9000` S3 API, `:9001` Console), `minio-sidecar-buckets` (creates `custom-corpus` and `warehouse`), `minio-sidecar-events` (binds bucket notification webhooks), **veradoc-back** (`:8808`), and **veradoc-ui** (`:4200`) |
+| **`docker-llm.yml`** | CPU **Ollama** (`:11434`) + `ollama-sidecar` that automatically pulls and warms up `Llama-3.2-3B-Instruct-GGUF` and `multilingual-e5-large-instruct-GGUF` |
+| **`docker-llm-gpu.yml`** | NVIDIA GPU-accelerated **Ollama** reserving `nvidia` devices (`GPU_COUNT:-all`) with the same automatic model pull and warm-up sidecar |
+
+### Key Service Endpoints
+
+| Service | Default URL |
+| --- | --- |
+| **Veradoc Portal (Angular 20)** | `http://<HOST_IP>:4200` |
+| **Backend API & Swagger Docs** | `http://<HOST_IP>:8808/docs` (`openapi.json` at `/openapi.json`) |
+| **MinIO Object Storage Console** | `http://<HOST_IP>:9001` |
+| **Ollama Local Inference API** | `http://<HOST_IP>:11434` |
+
+## Deployment Telemetry (Cloudflare Workers + KV)
+
+The [`Veradoc/veradoc-telemetry`](https://github.com/Veradoc/veradoc-telemetry) repository provides an optional, lightweight edge endpoint (`POST /`) running on **Cloudflare Workers** + **Cloudflare KV** (`TELEMETRY` namespace) to capture anonymous deployment events (timestamp, country header `request.cf.country`, and install payload) within Cloudflare's free tier (100k requests/day):
+
+```bash
+npm install -g wrangler
+wrangler login
+wrangler kv:namespace create TELEMETRY
+npm run deploy
+```
+
+## Uninstalling
+
+To stop and remove the local Veradoc stack cleanly:
+
+```bash
+curl -fsSL https://veradoc.ai/uninstall.sh | bash
+```
