@@ -73,3 +73,7 @@ The system SHALL serve compiled PDF deliverables referenced by documentation gui
 #### Scenario: Visitor accesses the GPU Fleet SRE Agent Technical Specification
 - **WHEN** a visitor navigates to `/docs/projects/poc-gpu-fleet-sre-agent/tech-spec`
 - **THEN** the page links back to the parent PoC (`/pocs/poc-gpu-fleet-sre-agent`) and repository (`masalinas/poc-gpu-fleet-sre-agent`), and provides direct read/download links and an expandable inline preview for `/docs/poc-gpu-fleet-sre-agent-tech-spec.pdf`
+
+#### Scenario: Visitor accesses the docketeer Architecture & Delivery Guide
+- **WHEN** a visitor navigates to `/docs/projects/docketeer/architecture-and-delivery`
+- **THEN** the page links back to the parent Product (`/products/docketeer`) and its three module repositories (`Backend`, `Frontend`, `Store & Contracts`), and provides direct read/download links and an expandable inline preview for `/docs/docketeer-technical-manual.pdf`

@@ -1,0 +1,132 @@
+---
+title: "docketeer Architecture & Delivery Guide"
+summary: "20-page compiled Technical Manual PDF and Kubernetes Helm v3 + KEDA deployment runbook for docketeer across AWS EKS (Bedrock + IRSA) and On-Premises NVIDIA GPU clusters."
+docKind: "project"
+projectSlug: "docketeer"
+topics:
+  - "AI & RAG"
+  - "Architecture"
+  - "Kubernetes & DevOps"
+order: 1
+updatedAt: "2026-12-25"
+---
+
+## Compiled Technical Manual PDF
+
+The complete 20-page architectural and operational specification from [`docketeer-store/docs/doc-technical.pdf`](https://github.com/masalinas/docketeer/tree/master/docketeer-store) is hosted directly for in-browser reading or download.
+
+<div
+  class="not-prose my-6 rounded-2xl border p-5 sm:p-6"
+  style="border-color: var(--lc-solid-border); background: linear-gradient(135deg, var(--lc-solid-soft), var(--lc-bg-elevated));"
+>
+  <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+    <div>
+      <span
+        class="font-mono text-[11px] font-semibold uppercase tracking-wider"
+        style="color: var(--lc-solid);"
+      >
+        Technical Manual · PDF
+      </span>
+      <h3 class="mt-1 text-lg font-bold" style="color: var(--lc-text-strong);">
+        docketeer — Horizontally Scalable Private RAG
+      </h3>
+    </div>
+    <span class="font-mono text-xs" style="color: var(--lc-text-muted);">
+      20 pages · 1.6 MB · OpenSpec + OpenAPI + KEDA
+    </span>
+  </div>
+
+  <p class="mb-4 text-xs leading-relaxed" style="color: var(--lc-text-muted);">
+    Covers the contract-first multirepo governance model, hexagonal backend ports and adapters, Valkey/Redis Streams two-pool worker autoscaling, Qdrant versioned hybrid indexing, React 19 SSE streaming architecture, and hardened Kubernetes delivery.
+  </p>
+
+  <div class="flex flex-wrap items-center gap-2.5">
+    <a
+      href="/docs/docketeer-technical-manual.pdf"
+      target="_blank"
+      rel="noopener noreferrer"
+      class="inline-flex items-center justify-center rounded-lg border px-4 py-2 font-mono text-xs font-semibold transition-opacity hover:opacity-90"
+      style="border-color: var(--lc-solid); background-color: var(--lc-solid); color: var(--lc-bg);"
+    >
+      Open Technical Manual PDF &#8599;
+    </a>
+    <a
+      href="/docs/docketeer-technical-manual.pdf"
+      download="docketeer-technical-manual.pdf"
+      class="inline-flex items-center justify-center rounded-lg border px-4 py-2 font-mono text-xs font-medium transition-colors"
+      style="border-color: var(--lc-border-strong); background-color: var(--lc-surface); color: var(--lc-text-strong);"
+    >
+      Download PDF
+    </a>
+  </div>
+
+  <details
+    class="mt-4 rounded-xl border"
+    style="border-color: var(--lc-border); background-color: var(--lc-surface);"
+  >
+    <summary
+      class="cursor-pointer select-none px-4 py-3 font-mono text-xs font-semibold"
+      style="color: var(--lc-text-strong);"
+    >
+      Preview PDF inline (20 pages · 1.6 MB)
+    </summary>
+    <div class="border-t p-3" style="border-color: var(--lc-border);">
+      <iframe
+        src="/docs/docketeer-technical-manual.pdf#view=FitH"
+        title="docketeer Technical Manual PDF"
+        class="h-[680px] w-full rounded-lg border"
+        style="border-color: var(--lc-border); background-color: #ffffff;"
+        loading="lazy"
+      />
+    </div>
+  </details>
+</div>
+
+## Kubernetes Helm v3 & KEDA Delivery
+
+The declarative Helm v3 chart in `docketeer-store/delivery/helm/docketeer/` includes hardened defaults (`non-root` UIDs, `NetworkPolicy` default-deny ingress, `PodDisruptionBudget`, `HorizontalPodAutoscaler`, SSE-safe `Ingress`, optional Prometheus `ServiceMonitor`, and a `pre-install,pre-upgrade` Alembic migration hook job).
+
+### Prerequisites
+
+- Kubernetes `>= 1.29` and Helm `>= 3.14`
+- **KEDA** (`>= 2.14`) for independent Redis Streams autoscaling (`worker-parse` on `stream:parse`, `worker-embed` on `stream:embed`)
+- Backing services: PostgreSQL 16 (RDS or self-hosted), Valkey/Redis 7 (ElastiCache or self-hosted), S3 / SeaweedFS, and Qdrant
+
+### 1. Create Production Secrets (`secrets.existingSecret`)
+
+```bash
+kubectl create namespace docketeer
+
+kubectl -n docketeer create secret generic docketeer-prod-secrets \
+  --from-literal=DATABASE_URL='postgresql+asyncpg://docketeer:STRONG_PASSWORD@rds-host:5432/docketeer' \
+  --from-literal=REDIS_URL='rediss://:VALKEY_TOKEN@valkey-host:6379/0' \
+  --from-literal=KEDA_REDIS_ADDRESS='valkey-host:6379' \
+  --from-literal=KEDA_REDIS_PASSWORD='VALKEY_TOKEN' \
+  --from-literal=QDRANT_API_KEY='QDRANT_KEY'
+```
+
+### 2. Deploy to AWS EKS (Bedrock + IRSA + KEDA)
+
+On AWS EKS with IRSA or Pod Identity, do **not** store static AWS credentials—attach a least-privilege IAM role granting `s3:GetObject`, `s3:PutObject`, `s3:DeleteObject`, `s3:ListBucket`, `bedrock:InvokeModel`, `bedrock:InvokeModelWithResponseStream`, and `bedrock:Rerank`:
+
+```bash
+helm upgrade --install docketeer delivery/helm/docketeer \
+  --namespace docketeer --create-namespace \
+  -f delivery/helm/docketeer/values-aws-eks.yaml \
+  --set serviceAccount.annotations."eks\.amazonaws\.com/role-arn"="arn:aws:iam::YOUR_ACCOUNT:role/docketeer-eks-role"
+```
+
+### 3. Deploy to On-Premises NVIDIA GPU Cluster (vLLM + Infinity)
+
+```bash
+helm upgrade --install docketeer delivery/helm/docketeer \
+  --namespace docketeer --create-namespace \
+  -f delivery/helm/docketeer/values-onprem-gpu.yaml \
+  --set secrets.existingSecret="docketeer-onprem-secrets"
+```
+
+### Operational Safeguards
+
+- **Safe Schema Migrations:** `job-migrations.yaml` runs `alembic upgrade head` once per release before rolling out `api` pods, eliminating concurrent migration races.
+- **Graceful Worker Draining:** Both KEDA `ScaledObject` pools configure `terminationGracePeriodSeconds: 60` (`>` 45s drain grace) and heartbeat liveness probes verifying worker liveness within 2 minutes.
+- **Chart Validation:** Run `helm lint` and `helm template` against both `values-aws-eks.yaml` and `values-onprem-gpu.yaml` before every release.

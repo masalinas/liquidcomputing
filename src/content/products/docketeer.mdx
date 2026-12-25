@@ -1,0 +1,108 @@
+---
+title: "docketeer"
+summary: "Horizontally scalable, contract-first Private RAG platform — the cluster-scale evolution of Veradoc featuring PostgreSQL 16, Valkey/Redis Streams, two KEDA-autoscaled Docling/Qdrant worker pools, React 19 SSE streaming chat, and zero-code-change CPU/GPU/Bedrock adapters."
+phase: "solid"
+topics:
+  - "AI & RAG"
+  - "Architecture"
+  - "Kubernetes & DevOps"
+stack:
+  - "Python 3.12"
+  - "FastAPI"
+  - "React 19"
+  - "TypeScript"
+  - "PostgreSQL 16"
+  - "Valkey / Redis Streams"
+  - "Qdrant"
+  - "SeaweedFS / S3"
+  - "Docling"
+  - "Helm v3 & KEDA"
+  - "OpenAPI 3"
+repositories:
+  - label: "Backend"
+    url: "https://github.com/masalinas/docketeer/tree/master/docketeer-backend"
+    role: "FastAPI ingestion & query API + async worker-parse (Docling/OCR) and worker-embed (Qdrant hybrid) pools"
+  - label: "Frontend"
+    url: "https://github.com/masalinas/docketeer/tree/master/docketeer-frontend"
+    role: "React 19 + strict TypeScript workspace with SSE streaming RAG chat, verifiable SourceCitation cards & hardened Nginx"
+  - label: "Store & Contracts"
+    url: "https://github.com/masalinas/docketeer/tree/master/docketeer-store"
+    role: "Central OpenSpec store, authoritative contracts/openapi.yaml, Helm v3 + KEDA delivery charts & Technical Manual PDF"
+status: "stable"
+relatedDocs:
+  - "/docs/projects/docketeer/architecture-and-delivery"
+featured: true
+updatedAt: "2026-12-25"
+---
+
+## Overview: From Local Veradoc to Cluster-Scale RAG
+
+While [Veradoc](/products/veradoc) focuses on turnkey single-host private RAG for small teams, **docketeer** is its **horizontally scalable, production-grade evolution** engineered for multi-replica Kubernetes clusters, high-throughput document ingestion, hybrid dense + sparse retrieval, and cloud or on-premises GPU inference—all governed by a central **OpenSpec** store and **OpenAPI** contract (`docketeer-store/contracts/openapi.yaml`).
+
+| Dimension | [Veradoc](/products/veradoc) (Local / Team) | **docketeer** (Horizontal Scale) |
+| --- | --- | --- |
+| **Ingestion Trigger** | MinIO bucket webhooks → single FastAPI process | Valkey / Redis 7 Streams (`stream:parse` + `stream:embed`) with two KEDA-autoscaled worker pools |
+| **Parsing & OCR** | Unstructured + Tesseract OCR | **Docling** multi-format parser with selective OCR (`auto` / `always` / `never`) |
+| **Vector Store** | LanceDB persisted on MinIO | **Qdrant** hybrid dense + BM25 sparse with versioned collection aliases (`chunks_active`) |
+| **Metadata & Dedup** | SQLite / `fastapi-users` | **PostgreSQL 16** (`SQLAlchemy 2.0 async` + `Alembic`) with collection-scoped SHA-256 deduplication |
+| **Frontend** | Angular 20 | **React 19** + strict TypeScript (`openapi-typescript`), TanStack Query, SSE streaming + `SourceCitation` |
+| **Inference Tiers** | Local Ollama (CPU / GPU) | Hexagonal adapters: **Ollama (Dev CPU)** · **vLLM + Infinity (On-Prem GPU)** · **AWS Bedrock (EKS + IRSA)** |
+
+## Architecture & Two-Pool Horizontal Pipeline
+
+```text
+  [React 19 + TypeScript Workspace] (docketeer-frontend)
+     |-- Drag & drop library · Live SSE pipeline status · Streaming RAG Chat + SourceCitation
+     v  (Hardened SSE-safe Nginx proxy: /api/*, proxy_buffering off, 600s timeout)
+  [FastAPI Ingestion & Query API] (docketeer-backend · Python 3.12 / uv)
+     |-- Metadata, cursor pagination & SHA-256 dedup --> [PostgreSQL 16]
+     |-- Raw blobs & parsed chunks.jsonl             --> [SeaweedFS / AWS S3]
+     |-- Real-time SSE replay (Last-Event-ID)        --> [Valkey / Redis 7 Pub/Sub + Streams]
+     |
+     +--> stream:parse --> [Pool 1: worker-parse] (Docling + selective OCR -> S3 parsed/)
+     |                         | (KEDA ScaledObject: independent replica scaling)
+     +--> stream:embed --> [Pool 2: worker-embed] (Batched Dense + BM25 -> Qdrant hybrid)
+
+  [docketeer-store] (No app code · Single source of truth)
+     |-- contracts/openapi.yaml (parity-tested in backend, codegen in frontend)
+     |-- openspec/specs & .agents/ workflows
+     |-- delivery/helm/docketeer (Helm v3 + KEDA + NetworkPolicy + PDB + ServiceMonitor)
+```
+
+### Three-Module Contract-First Structure
+
+1. **[`docketeer-store`](https://github.com/masalinas/docketeer/tree/master/docketeer-store):** Central OpenSpec store and single source of truth (`contracts/openapi.yaml`, Helm v3 + KEDA manifests, and the 20-page compiled Technical Manual). Backend contract parity tests (`tests/test_contract_parity.py`) and frontend TypeScript code generation (`openapi-typescript`) stay locked to the exact same schema.
+2. **[`docketeer-backend`](https://github.com/masalinas/docketeer/tree/master/docketeer-backend):** Hexagonal Ports & Adapters architecture separating `BlobStore` (SeaweedFS/S3), `MetadataStore` (PostgreSQL 16), `QueueBackend` (Valkey/Redis Streams), `EventBus` (Pub/Sub + capped history stream for `Last-Event-ID` SSE replay), and `VectorCleanupPort` (Qdrant).
+3. **[`docketeer-frontend`](https://github.com/masalinas/docketeer/tree/master/docketeer-frontend):** React 19 workspace with multi-file drag-and-drop upload, SHA-256 deduplication badges, live SSE progress tracking, `AbortController`-cancellable streaming chat, interactive `SourceCitation` cards (filename, page, section, score, excerpt), and live 7-dependency health diagnostics (`postgres`, `redis`, `s3`, `qdrant`, `embeddings`, `llm`, `reranker`).
+
+## Three Zero-Code-Change Deployment Tiers
+
+Inference, embedding, and reranking providers are swapped purely through environment variables (`app/adapters/provider_factory.py`):
+
+| Tier | Hardware | LLM | Embeddings | Reranker |
+| --- | --- | --- | --- | --- |
+| **Dev CPU** | 16 GB Laptop | Ollama (`qwen2.5:3b`) | Ollama (`nomic-embed-text`, 768d) + BM25 | `disabled` / FlashRank |
+| **On-Prem GPU** | 300 GB RAM + RTX 5090 32 GB | vLLM (`Qwen2.5-14B-Instruct-AWQ`) | Infinity (`BAAI/bge-m3`, 1024d) + BM25 | Infinity (`BAAI/bge-reranker-v2-m3`) |
+| **AWS Cloud** | EKS + KEDA + IRSA | Bedrock Converse (Claude / Nova) | Bedrock (Titan Embed v2 / Cohere) + BM25 | Bedrock (`cohere.rerank-v3-5:0`) |
+
+## Quick Start & API Walkthrough
+
+```bash
+# Start full local stack (FastAPI :8000, PostgreSQL 16, Valkey 7, SeaweedFS S3, Qdrant, worker pools)
+cd docketeer-backend
+cp .env.example .env
+make up
+
+# Scale parse and embed worker pools independently
+docker compose up --build -d --scale worker-parse=2 --scale worker-embed=3
+
+# Upload a document (returns 202 Accepted) and stream real-time SSE query responses
+curl -s -X POST http://localhost:8000/api/v1/documents \
+  -F "collection_id=legal" -F "files=@/tmp/policy.md" | jq .
+
+curl -N -X POST http://localhost:8000/api/v1/query \
+  -H "Content-Type: application/json" \
+  -d '{"query":"What is the retention window?","collection_id":"legal","stream":true}'
+```
+
+For the **20-page compiled Technical Manual PDF** and full **Kubernetes Helm v3 + KEDA** runbook (AWS EKS + IRSA and On-Premises GPU), see the [docketeer Architecture & Delivery Guide](/docs/projects/docketeer/architecture-and-delivery).
