@@ -2,6 +2,12 @@
 import type { MarkdownHeading } from 'astro';
 import BaseLayout from './BaseLayout.astro';
 import { getEntryRepositories, PHASE_META, type DocSummary, type LabEntry } from '../lib/catalog';
+import {
+  buildBreadcrumbJsonLd,
+  buildTechArticleJsonLd,
+  routeToMarkdownPath,
+  SITE_URL,
+} from '../lib/seo-core';
 
 export interface Props {
   doc: DocSummary;
@@ -13,6 +19,23 @@ export interface Props {
 
 const { doc, allDocs, parentEntry, parentEntryByProjectSlug, headings } = Astro.props;
 const parentRepositories = parentEntry ? getEntryRepositories(parentEntry) : [];
+const siteUrl = Astro.site?.toString() ?? SITE_URL;
+const articleSchema = buildTechArticleJsonLd(
+  {
+    title: doc.title,
+    description: doc.summary,
+    route: doc.route,
+    keywords: doc.topics,
+  },
+  siteUrl,
+);
+const breadcrumbItems = [
+  { name: 'Lab Index', url: '/' },
+  { name: 'Docs', url: '/docs' },
+  ...(parentEntry ? [{ name: parentEntry.title, url: parentEntry.route }] : []),
+  { name: doc.title, url: doc.route },
+];
+const breadcrumbSchema = buildBreadcrumbJsonLd(breadcrumbItems, siteUrl);
 
 // Group Topic guides by topic name
 const topicGroups = new Map<string, DocSummary[]>();
@@ -35,7 +58,13 @@ for (const d of allDocs.filter((item) => item.docKind === 'project')) {
 const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
 ---
 
-<BaseLayout title={doc.title} description={doc.summary}>
+<BaseLayout
+  title={doc.title}
+  description={doc.summary}
+  ogType="article"
+  jsonLd={[articleSchema, breadcrumbSchema]}
+  markdownAlternate={routeToMarkdownPath(doc.route)}
+>
   <div class="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[260px_minmax(0,1fr)_220px]">
     <!-- Left Sidebar -->
     <aside class="lg:sticky lg:top-20 lg:self-start" aria-label="Documentation navigation">

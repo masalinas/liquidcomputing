@@ -2,6 +2,7 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import CatalogCard from './CatalogCard.astro';
 import { PHASE_META, type LabEntry, type LabPhase } from '../lib/catalog';
+import { buildBreadcrumbJsonLd, SITE_URL } from '../lib/seo-core';
 
 export interface Props {
   phase: LabPhase;
@@ -10,11 +11,21 @@ export interface Props {
 
 const { phase, entries } = Astro.props;
 const meta = PHASE_META[phase];
+const siteUrl = Astro.site?.toString() ?? SITE_URL;
+const breadcrumbSchema = buildBreadcrumbJsonLd(
+  [
+    { name: 'Lab Index', url: '/' },
+    { name: meta.category, url: meta.routePrefix },
+  ],
+  siteUrl,
+);
 ---
 
 <BaseLayout
   title={`${meta.category} (${meta.label})`}
   description={`Liquid Computing ${meta.label} phase — ${meta.tagline}`}
+  jsonLd={breadcrumbSchema}
+  markdownAlternate="/llms.txt"
 >
   <section class="mx-auto max-w-6xl px-4 py-12 sm:px-6">
     <div

@@ -1,8 +1,17 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { getLabData, PHASE_META } from '../../lib/catalog';
+import { buildBreadcrumbJsonLd, SITE_URL } from '../../lib/seo-core';
 
 const { docs, parentEntryByProjectSlug } = await getLabData();
+const siteUrl = Astro.site?.toString() ?? SITE_URL;
+const breadcrumbSchema = buildBreadcrumbJsonLd(
+  [
+    { name: 'Lab Index', url: '/' },
+    { name: 'Documentation', url: '/docs' },
+  ],
+  siteUrl,
+);
 
 const topicDocs = docs.filter((d) => d.docKind === 'topic');
 const projectDocs = docs.filter((d) => d.docKind === 'project');
@@ -27,6 +36,8 @@ for (const doc of projectDocs) {
 <BaseLayout
   title="Documentation"
   description="Liquid Computing Field Manual: standalone technical topic guides and per-project deep documentation."
+  jsonLd={breadcrumbSchema}
+  markdownAlternate="/llms.txt"
 >
   <section class="mx-auto max-w-6xl px-4 py-12 sm:px-6">
     <header

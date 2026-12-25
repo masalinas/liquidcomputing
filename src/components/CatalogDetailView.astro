@@ -1,6 +1,13 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { getEntryRepositories, PHASE_META, type LabEntry } from '../lib/catalog';
+import {
+  buildBreadcrumbJsonLd,
+  buildSoftwareJsonLd,
+  buildTechArticleJsonLd,
+  routeToMarkdownPath,
+  SITE_URL,
+} from '../lib/seo-core';
 
 export interface Props {
   entry: LabEntry;
@@ -12,9 +19,37 @@ const repositories = getEntryRepositories(entry);
 const websiteLabel = entry.websiteUrl
   ? `Visit ${new URL(entry.websiteUrl).hostname.replace(/^www\./, '')}`
   : null;
+const siteUrl = Astro.site?.toString() ?? SITE_URL;
+const mainSchema =
+  entry.phase === 'vapor'
+    ? buildTechArticleJsonLd(
+        {
+          title: entry.title,
+          description: entry.summary,
+          route: entry.route,
+          keywords: entry.topics,
+          dateModified: entry.updatedAt,
+        },
+        siteUrl,
+      )
+    : buildSoftwareJsonLd(entry, siteUrl);
+const breadcrumbSchema = buildBreadcrumbJsonLd(
+  [
+    { name: 'Lab Index', url: '/' },
+    { name: meta.category, url: meta.routePrefix },
+    { name: entry.title, url: entry.route },
+  ],
+  siteUrl,
+);
 ---
 
-<BaseLayout title={entry.title} description={entry.summary}>
+<BaseLayout
+  title={entry.title}
+  description={entry.summary}
+  ogType="article"
+  jsonLd={[mainSchema, breadcrumbSchema]}
+  markdownAlternate={routeToMarkdownPath(entry.route)}
+>
   <article
     class="mx-auto max-w-4xl px-4 py-10 sm:px-6"
     data-pagefind-body

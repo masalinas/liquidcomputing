@@ -3,21 +3,45 @@ import '../styles/global.css';
 import ThemeToggle from '../components/ThemeToggle';
 import SearchModal from '../components/SearchModal';
 import CookieConsentBanner from '../components/CookieConsentBanner';
+import {
+  DEFAULT_OG_IMAGE,
+  serializeJsonLd,
+  SITE_NAME,
+  SITE_URL,
+  toAbsoluteUrl,
+} from '../lib/seo-core';
 
 export interface Props {
   title: string;
   description?: string;
   currentPath?: string;
+  ogImage?: string;
+  ogImageAlt?: string;
+  ogType?: 'website' | 'article';
+  jsonLd?: Record<string, unknown> | Array<Record<string, unknown>>;
+  markdownAlternate?: string;
 }
 
 const {
   title,
   description = 'Liquid Computing — An open engineering lab of ideas, proofs of concept, technical documentation, and reusable products.',
   currentPath = Astro.url.pathname,
+  ogImage = DEFAULT_OG_IMAGE,
+  ogImageAlt,
+  ogType = 'website',
+  jsonLd,
+  markdownAlternate,
 } = Astro.props;
 
+const siteUrl = Astro.site?.toString() ?? SITE_URL;
 const fullTitle = title === 'Liquid Computing' ? title : `${title} | Liquid Computing`;
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
+const resolvedOgImage = toAbsoluteUrl(ogImage, siteUrl);
+const resolvedOgImageAlt = ogImageAlt ?? `${fullTitle} — ${SITE_NAME}`;
+const resolvedMarkdownAlternate = markdownAlternate
+  ? toAbsoluteUrl(markdownAlternate, siteUrl)
+  : null;
+const jsonLdItems = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
 
 const navItems = [
   { label: 'Index', href: '/#lab-index', match: '/' },
@@ -41,10 +65,27 @@ function isActive(match: string) {
     <meta name="description" content={description} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href={canonicalURL} />
+    {
+      resolvedMarkdownAlternate && (
+        <link rel="alternate" type="text/markdown" href={resolvedMarkdownAlternate} />
+      )
+    }
+    <meta property="og:site_name" content={SITE_NAME} />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={ogType} />
     <meta property="og:url" content={canonicalURL} />
+    <meta property="og:image" content={resolvedOgImage} />
+    <meta property="og:image:alt" content={resolvedOgImageAlt} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={resolvedOgImage} />
+    {
+      jsonLdItems.map((schema) => (
+        <script is:inline type="application/ld+json" set:html={serializeJsonLd(schema)} />
+      ))
+    }
     <title>{fullTitle}</title>
     <script is:inline>
       (function () {

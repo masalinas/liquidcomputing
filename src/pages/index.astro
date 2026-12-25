@@ -2,13 +2,18 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import HomeLabExplorer from '../components/HomeLabExplorer';
 import { getLabData } from '../lib/catalog';
+import { buildWebsiteJsonLd, SITE_URL } from '../lib/seo-core';
 
 const { entries, docs, topics, phaseCounts, graph, parentEntryByProjectSlug } = await getLabData();
+const siteUrl = Astro.site?.toString() ?? SITE_URL;
+const websiteJsonLd = buildWebsiteJsonLd(siteUrl);
 ---
 
 <BaseLayout
   title="Liquid Computing"
   description="Liquid Computing — An open engineering lab of Vapor ideas, Liquid PoCs, Solid products, and structured technical documentation."
+  jsonLd={websiteJsonLd}
+  markdownAlternate="/llms.txt"
 >
   <HomeLabExplorer
     client:load
