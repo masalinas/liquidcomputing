@@ -1,0 +1,113 @@
+---
+title: "GPU Fleet SRE Agent"
+summary: "Async Python 3.12+ operational AI agent built with LangGraph, LangChain, and Pydantic v2 for Kubernetes GPU clusters, isolating read-only diagnostic triage from policy-checked, Human-in-the-Loop gated mutations."
+phase: "liquid"
+topics:
+  - "AI & Agents"
+  - "Kubernetes & DevOps"
+stack:
+  - "Python 3.12+"
+  - "LangGraph"
+  - "LangChain"
+  - "Pydantic v2"
+  - "Kubernetes"
+  - "NVIDIA DCGM"
+  - "uv"
+repoUrl: "https://github.com/masalinas/poc-gpu-fleet-sre-agent"
+status: "active"
+relatedDocs:
+  - "/docs/projects/poc-gpu-fleet-sre-agent/tech-spec"
+featured: true
+updatedAt: "2026-12-25"
+---
+
+## The Problem
+
+Operating multi-node NVIDIA GPU fleets (H100 / B200) on Kubernetes requires rapid correlation across pod lifecycle events, node allocatable GPU capacity, and low-level hardware telemetry (NVIDIA DCGM `Xid` faults, ECC errors, GPU utilization). Letting an LLM call mutating Kubernetes APIs directly is unacceptable in production—a single hallucinated `cordon` or `drain` can terminate a distributed training run worth thousands of dollars.
+
+## Architectural Approach
+
+This proof of concept enforces operational safety **structurally** rather than relying solely on prompt instructions, separating autonomous **read-only triage** from **deterministic policy checks** and a **native LangGraph `interrupt()` Human-in-the-Loop (HITL) approval gate**:
+
+```text
+                         +--------------------+
+                         |   Incident Input   |
+                         +---------+----------+
+                                   |
+                                   v
+                         +--------------------+
+          +------------->|     triage_llm     | (read-only tools ONLY)
+          |              +---------+----------+
+          |                        |
+   tool calls?                     | evidence gathered
+          |                        v
++---------+----------+   +--------------------+
+|  read_only_tools   |   | synthesize_report  | (Pydantic TriageDiagnosis)
+| - list_gpu_nodes   |   +---------+----------+
+| - get_pod_status   |             |
+| - get_gpu_telemetry|     +-------+-------+
++--------------------+     | 0 actions     | >=1 proposed_actions
+                           v               v
+                        [ END ]    +--------------------+
+                                   |    policy_check    | (blast radius <=1 node,
+                                   +---------+----------+  target resources exist)
+                                             |
+                                 +-----------+-----------+
+                                 | blocked               | allowed
+                                 v                       v
+                              [ END ]          +--------------------+
+                                               |   hitl_approval    | (LangGraph interrupt)
+                                               +---------+----------+
+                                                         |
+                                             +-----------+-----------+
+                                             | rejected              | approved
+                                             v                       v
+                                          [ END ]          +--------------------+
+                                                           | execute_remediate  |
+                                                           +---------+----------+
+                                                                     |
+                                                                     v
+                                                           +--------------------+
+                                                           |   verify_cluster   |
+                                                           +---------+----------+
+                                                                     |
+                                                                     v
+                                                                  [ END ]
+```
+
+### Four Structural Safety Invariants
+
+1. **Static read-only tool boundary (`ReadOnlyClusterAdapter`):** Diagnostic tools accept only a read-only `Protocol` verified statically with `mypy --strict`; mutating methods are never bound to the LLM.
+2. **Deterministic policy engine (`remediation_policy.py`):** Enforces blast-radius bounds (`max_cordoned_nodes_per_run = 1`) and verifies target resource existence before human review.
+3. **Native LangGraph `interrupt()` HITL gate:** Pauses execution prior to any cluster mutation, outputs a dry-run preview (action type, target, rationale, expected impact), and resumes only via `Command(resume={"approved": True, ...})`.
+4. **Full UTC audit trail:** Records every stage (`triage`, `policy_check`, `hitl_preview`, `hitl_decision`, `remediation`, `verification`) with UTC timestamps.
+
+## Built-in Reproducible Scenarios (Zero API Key)
+
+By default, the CLI executes in deterministic **`mock`** mode via `ScriptedGpuSreChatModel` (a real `BaseChatModel` subclass implementing `bind_tools()` and `_agenerate()`), running the complete async LangGraph workflow locally with zero API keys or network calls:
+
+| Scenario | Trigger | Agent Behavior |
+| --- | --- | --- |
+| **`xid-79`** | `CrashLoopBackOff` training pod + NVIDIA `Xid 79` fault on GPU 3 | Proposes `cordon_node` + `reschedule_pod`, pauses at HITL gate, verifies recovery onto a healthy H100 node |
+| **`oom-killed`** | `OOMKilled` pod with clean DCGM telemetry (0 Xid/ECC errors) | **Advice-only** — refuses to cordon a healthy node |
+| **`gpu-fragmentation`** | 8-GPU job `Pending` despite 12 free GPUs (3 nodes × 4 GPUs) | **Advice-only** — recommends bin-packing / Kueue gang scheduling instead of node mutation |
+
+```bash
+uv sync
+
+# Interactive HITL approval (xid-79)
+uv run gpu-fleet-sre-agent --scenario xid-79
+
+# Non-interactive approve / reject runs
+uv run gpu-fleet-sre-agent --scenario xid-79 --auto-decision approve
+uv run gpu-fleet-sre-agent --scenario xid-79 --auto-decision reject
+
+# Advice-only scenarios
+uv run gpu-fleet-sre-agent --scenario oom-killed
+uv run gpu-fleet-sre-agent --scenario gpu-fragmentation
+
+# Optional live LLM providers (Gemini or OpenAI)
+GOOGLE_API_KEY="your-key" uv run gpu-fleet-sre-agent --provider gemini --scenario xid-79
+```
+
+For the full compiled **17-page Technical Specification PDF** and production Kubernetes + DCGM + `AsyncPostgresSaver` integration guide, see [GPU Fleet SRE Agent — Technical Specification](/docs/projects/poc-gpu-fleet-sre-agent/tech-spec).

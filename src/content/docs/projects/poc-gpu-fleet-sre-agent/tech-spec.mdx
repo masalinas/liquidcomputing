@@ -1,0 +1,108 @@
+---
+title: "GPU Fleet SRE Agent — Technical Specification"
+summary: "Compiled 17-page technical specification PDF and production integration guide for swapping MockGpuClusterAdapter and MemorySaver with Kubernetes, NVIDIA DCGM, and PostgreSQL checkpointing."
+docKind: "project"
+projectSlug: "poc-gpu-fleet-sre-agent"
+topics:
+  - "AI & Agents"
+  - "Kubernetes & DevOps"
+order: 1
+updatedAt: "2026-12-25"
+---
+
+## Compiled Technical Specification PDF
+
+The full architectural and engineering specification from [`masalinas/poc-gpu-fleet-sre-agent`](https://github.com/masalinas/poc-gpu-fleet-sre-agent) is hosted directly as a 17-page PDF deliverable.
+
+<div
+  class="not-prose my-6 rounded-2xl border p-5 sm:p-6"
+  style="border-color: var(--lc-liquid-border); background: linear-gradient(135deg, var(--lc-liquid-soft), var(--lc-bg-elevated));"
+>
+  <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+    <div>
+      <span
+        class="font-mono text-[11px] font-semibold uppercase tracking-wider"
+        style="color: var(--lc-liquid);"
+      >
+        Project Technical Specification · PDF
+      </span>
+      <h3 class="mt-1 text-lg font-bold" style="color: var(--lc-text-strong);">
+        GPU Fleet SRE Agent — Technical Spec
+      </h3>
+    </div>
+    <span class="font-mono text-xs" style="color: var(--lc-text-muted);">
+      17 pages · 667 KB · Python 3.12+ / LangGraph
+    </span>
+  </div>
+
+  <p class="mb-4 text-xs leading-relaxed" style="color: var(--lc-text-muted);">
+    Covers the LangGraph state machine, static read-only tool protocol (`ReadOnlyClusterAdapter`), deterministic remediation policy bounds, HITL `interrupt()` / `Command(resume=...)` contract, audit trail schema, and production adapter design.
+  </p>
+
+  <div class="flex flex-wrap items-center gap-2.5">
+    <a
+      href="/docs/poc-gpu-fleet-sre-agent-tech-spec.pdf"
+      target="_blank"
+      rel="noopener noreferrer"
+      class="inline-flex items-center justify-center rounded-lg border px-4 py-2 font-mono text-xs font-semibold transition-opacity hover:opacity-90"
+      style="border-color: var(--lc-liquid); background-color: var(--lc-liquid); color: var(--lc-bg);"
+    >
+      Open Technical Spec PDF &#8599;
+    </a>
+    <a
+      href="/docs/poc-gpu-fleet-sre-agent-tech-spec.pdf"
+      download="poc-gpu-fleet-sre-agent-tech-spec.pdf"
+      class="inline-flex items-center justify-center rounded-lg border px-4 py-2 font-mono text-xs font-medium transition-colors"
+      style="border-color: var(--lc-border-strong); background-color: var(--lc-surface); color: var(--lc-text-strong);"
+    >
+      Download PDF
+    </a>
+  </div>
+
+  <details
+    class="mt-4 rounded-xl border"
+    style="border-color: var(--lc-border); background-color: var(--lc-surface);"
+  >
+    <summary
+      class="cursor-pointer select-none px-4 py-3 font-mono text-xs font-semibold"
+      style="color: var(--lc-text-strong);"
+    >
+      Preview PDF inline (17 pages · 667 KB)
+    </summary>
+    <div class="border-t p-3" style="border-color: var(--lc-border);">
+      <iframe
+        src="/docs/poc-gpu-fleet-sre-agent-tech-spec.pdf#view=FitH"
+        title="GPU Fleet SRE Agent Technical Specification PDF"
+        class="h-[680px] w-full rounded-lg border"
+        style="border-color: var(--lc-border); background-color: #ffffff;"
+        loading="lazy"
+      />
+    </div>
+  </details>
+</div>
+
+## Moving to Production
+
+### 1. Swapping `MockGpuClusterAdapter` for Kubernetes + NVIDIA DCGM
+
+All agent logic depends strictly on the async `ClusterAdapter` protocol (`src/gpu_fleet_sre_agent/cluster/adapter.py`), allowing a live cluster adapter to drop in without modifying graph, tool, or policy code:
+
+| Protocol Method | Production Backing |
+| --- | --- |
+| `list_gpu_nodes()` | `kubernetes_asyncio` `CoreV1Api.list_node()` filtered by `nvidia.com/gpu` allocatable capacity |
+| `get_pod_status_and_events()` | `read_namespaced_pod()` + `list_namespaced_event()` scoped by `involvedObject.name` |
+| `get_gpu_telemetry()` | Async `httpx` client querying Prometheus / NVIDIA DCGM Exporter (`DCGM_FI_DEV_XID_ERRORS`, `DCGM_FI_DEV_ECC_DBE_VOL_TOTAL`, `DCGM_FI_DEV_GPU_UTIL`, `DCGM_FI_DEV_GPU_TEMP`) |
+| `cordon_node()` | `patch_node()` setting `spec.unschedulable = True` with audit annotations |
+| `reschedule_pod()` | `create_namespaced_pod_eviction()` so owning Job / StatefulSet / Kueue controllers reschedule onto healthy nodes |
+
+### 2. Durable HITL Checkpointing
+
+In local runs, paused HITL graphs are stored in LangGraph's in-memory `MemorySaver` (configured with an explicit msgpack allowlist for domain models). For production approval flows (e.g., Slack or PagerDuty webhooks arriving asynchronously via FastAPI), pass a durable checkpointer such as `langgraph-checkpoint-postgres` (`AsyncPostgresSaver`) into `create_gpu_fleet_sre_agent(adapter=adapter, model=model, checkpointer=checkpointer)` keyed by incident `thread_id`.
+
+### 3. Local Verification Suite
+
+```bash
+uv run pytest
+uv run mypy src tests
+uv run ruff check src tests
+```
