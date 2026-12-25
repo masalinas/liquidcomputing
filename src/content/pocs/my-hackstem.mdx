@@ -1,0 +1,127 @@
+---
+title: "my-hackstem — HackSTEM AI Safety Assistant"
+summary: "Mobile-first, offline-resilient AI field safety assistant for wind-farm technicians and site managers, built for the hackSTEM AI Safety Challenge with a deterministic FastAPI safety rules engine, LLM risk explainability, and React Native (Expo)."
+phase: "liquid"
+topics:
+  - "AI & Agents"
+  - "Mobile"
+stack:
+  - "Python"
+  - "FastAPI"
+  - "Pydantic v2"
+  - "React Native"
+  - "Expo"
+  - "TypeScript"
+  - "SQLite"
+  - "Docker"
+  - "Pandoc / XeLaTeX"
+repoUrl: "https://github.com/masalinas/my-hackstem"
+status: "active"
+relatedDocs:
+  - "/docs/projects/my-hackstem/documentation-and-pitch"
+featured: true
+updatedAt: "2026-12-25"
+---
+
+## Hackathon Context
+
+**my-hackstem** (*HackSTEM AI Safety Assistant for Field Operations*) is a working Proof of Concept created for the **hackSTEM** hackathon ([Omterra Events](https://www.omterra.com/global/en/home/events.html)), organized by [Solstic](https://www.solstic.io/events/event) around the **Siemens Energy HackSTEM AI Safety Challenge**.
+
+Field technicians servicing wind turbines operate in remote, low-connectivity environments exposed to high winds, gusts, lightning, precipitation, and extreme temperatures. Rather than treating weather as an afterthought, this assistant answers one critical operational question in under 200 ms on device:
+
+> *"Can I safely perform this task, at this place, at this time?"*
+
+## Key Capabilities
+
+- **Deterministic Go / No-Go / Delay Engine:** Evaluates multi-horizon forecasts from the *Siemens MyWeather&Energy API* against task-specific threshold profiles and verifies **continuous safe operational windows** (e.g., 3 continuous hours for blade delamination repair, 5 hours for blade replacement, 2 hours for tower/nacelle inspections).
+- **AI-Powered Risk Explainability:** Layers a structured LLM advisor on top of deterministic safety verdicts to explain *why* a window is unsafe or marginal in clear, actionable natural language — without letting an LLM override hard safety thresholds.
+- **Interactive "What-If" Schedule Explorer:** Evaluates alternative time slots and dates when immediate meteorological conditions fail safety checks, supporting both **Site Technicians** (single-task execution) and **Site Managers** (multi-crew crane mobilization and access planning).
+- **Offline-First Mobile Resilience:** Caches forecasts and rule evaluations locally on mobile devices (Expo SQLite / AsyncStorage) for uninterrupted operation in zero-connectivity wind farms, with built-in multi-language `i18next` support (**EN / ES / DE**).
+- **Spec-Driven & Docs-as-Code Delivery:** Governed with OpenSpec (`spec-driven`) and an automated Pandoc + XeLaTeX + Beamer pipeline compiling the technical specification, functional manual, and pitch deck directly from Markdown.
+
+## System Architecture
+
+```text
++-------------------------------------------------------------------------+
+|                        SYSTEM ARCHITECTURE                              |
++-------------------------------------------------------------------------+
+|                                                                         |
+|  +-----------------------+              +----------------------------+  |
+|  | Siemens Energy        |              | AI Reasoning Service       |  |
+|  | MyWeather&Energy API  |              | (LLM / Structured Advice)  |  |
+|  +-----------+-----------+              +-------------+--------------+  |
+|              | (JSON / Multi-Horizon)                 |                 |
+|              v                                        v                 |
+|  +----------------------------------------------------+--------------+  |
+|  |               FastAPI Backend Service                             |  |
+|  | - Data Ingestion & Normalization Layer                            |  |
+|  | - Safety Rules Engine (Deterministic Thresholds)                  |  |
+|  | - Continuous Working Window Evaluator                             |  |
+|  | - What-If Alternative Schedule Explorer                           |  |
+|  +-----------------------------------+-------------------------------+  |
+|                                      | REST / JSON                      |
+|                                      v                                  |
+|  +-------------------------------------------------------------------+  |
+|  |               React Native (Expo) Mobile App                      |  |
+|  | - Field Technician & Site Manager Viewports                       |  |
+|  | - Go / No-Go / Delay Visual Indicators                            |  |
+|  | - Local Storage & Cache (Offline-First Engine)                    |  |
+|  | - Multi-Language i18n Engine (EN / ES / DE)                       |  |
+|  +-------------------------------------------------------------------+  |
++-------------------------------------------------------------------------+
+```
+
+## Safety Rules Engine Thresholds
+
+Conditions must remain continuously satisfied across the entire minimum task duration before issuing a **Go** verdict:
+
+| Operational Task | Role | Min Duration | Max Wind Speed | Max Gusts | Max Lightning | Max Precip |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **Blade Delamination Repair** | Technician | `3 h` | `10 m/s` | `12 m/s` | `< 5%` | `< 1 mm/h` |
+| **Blade Replacement** | Technician | `5 h` | `8 m/s` | `10 m/s` | `< 2%` | `0 mm/h` |
+| **Tower / Nacelle Inspection** | Technician | `2 h` | `12 m/s` | `15 m/s` | `< 5%` | `< 2 mm/h` |
+
+## Monorepo Layout
+
+```text
+my-hackstem/
+├── docs/               # Docs-as-code PDF pipeline (technical, functional, pitch slides)
+├── src/
+│   ├── backend/        # Python 3.10+ FastAPI service, safety rules engine & AI advisor
+│   └── mobile/         # React Native (Expo) TypeScript mobile app + offline cache + i18n
+├── deploy/             # Dockerfile.backend & docker-compose.yml
+├── scripts/            # build-docs.sh automated Pandoc/XeLaTeX compiler
+└── openspec/           # OpenSpec specifications (safety-rules-engine, weather-ingestion, etc.)
+```
+
+## Quick Start
+
+### Backend (FastAPI)
+
+```bash
+cd src/backend
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn app.main:app --reload --port 8000
+# Interactive OpenAPI docs: http://localhost:8000/docs
+```
+
+### Mobile Application (React Native / Expo)
+
+```bash
+cd src/mobile
+npm install
+npm start
+# Scan the Expo Go QR code on Android or iOS
+```
+
+### Docker Compose
+
+```bash
+docker compose -f deploy/docker-compose.yml up --build
+```
+
+## Hackathon Deliverables & Documentation
+
+All three compiled hackathon PDFs — **Technical Analysis & Architecture**, **Functional Manual**, and **Pitch Presentation** — are hosted directly in the linked [Documentation & Pitch Pack](/docs/projects/my-hackstem/documentation-and-pitch).

@@ -77,3 +77,7 @@ The system SHALL serve compiled PDF deliverables referenced by documentation gui
 #### Scenario: Visitor accesses the docketeer Architecture & Delivery Guide
 - **WHEN** a visitor navigates to `/docs/projects/docketeer/architecture-and-delivery`
 - **THEN** the page links back to the parent Product (`/products/docketeer`) and its three module repositories (`Backend`, `Frontend`, `Store & Contracts`), and provides direct read/download links and an expandable inline preview for `/docs/docketeer-technical-manual.pdf`
+
+#### Scenario: Visitor accesses the my-hackstem Documentation & Pitch Pack
+- **WHEN** a visitor navigates to `/docs/projects/my-hackstem/documentation-and-pitch`
+- **THEN** the page links back to the parent PoC (`/pocs/my-hackstem`) and repository (`masalinas/my-hackstem`), and provides direct read/download links and expandable inline previews for `/docs/my-hackstem-technical-analysis.pdf`, `/docs/my-hackstem-functional-manual.pdf`, and `/docs/my-hackstem-pitch-presentation.pdf`
