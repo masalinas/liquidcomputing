@@ -81,3 +81,7 @@ The system SHALL serve compiled PDF deliverables referenced by documentation gui
 #### Scenario: Visitor accesses the my-hackstem Documentation & Pitch Pack
 - **WHEN** a visitor navigates to `/docs/projects/my-hackstem/documentation-and-pitch`
 - **THEN** the page links back to the parent PoC (`/pocs/my-hackstem`) and repository (`masalinas/my-hackstem`), and provides direct read/download links and expandable inline previews for `/docs/my-hackstem-technical-analysis.pdf`, `/docs/my-hackstem-functional-manual.pdf`, and `/docs/my-hackstem-pitch-presentation.pdf`
+
+#### Scenario: Visitor accesses the Store Platform (poc-springboot-kafka) Technical Architecture Guide
+- **WHEN** a visitor navigates to `/docs/projects/poc-springboot-kafka/technical-architecture`
+- **THEN** the page links back to the parent PoC (`/pocs/poc-springboot-kafka`) and its four module repositories (`Store & Contracts`, `Product Service`, `Stock Service`, `Web Portal`), and provides direct read/download links and an expandable inline preview for `/docs/poc-springboot-kafka-tech-doc.pdf`
