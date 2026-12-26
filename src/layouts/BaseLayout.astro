@@ -3,6 +3,7 @@ import '../styles/global.css';
 import ThemeToggle from '../components/ThemeToggle';
 import SearchModal from '../components/SearchModal';
 import CookieConsentBanner from '../components/CookieConsentBanner';
+import MediaLightbox from '../components/MediaLightbox.astro';
 import {
   DEFAULT_OG_IMAGE,
   serializeJsonLd,
@@ -215,6 +216,7 @@ function isActive(match: string) {
     </footer>
 
     <CookieConsentBanner client:load />
+    <MediaLightbox />
 
     <script>
       document.addEventListener('click', (event) => {
@@ -268,6 +270,8 @@ function isActive(match: string) {
             console.error('Mermaid render failed:', err);
           }
         }
+
+        window.dispatchEvent(new CustomEvent('lc-mermaid-rendered'));
       }
 
       if (document.readyState === 'loading') {

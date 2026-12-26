@@ -41,6 +41,10 @@ The system SHALL render syntax-highlighted code blocks, structured headings with
 - **WHEN** a visitor opens a documentation page containing fenced code blocks and Mermaid diagrams
 - **THEN** code blocks render with syntax highlighting and Mermaid blocks render as theme-compatible diagrams
 
+#### Scenario: Visitor enlarges an image or Mermaid diagram inside documentation
+- **WHEN** a visitor clicks an embedded image or rendered Mermaid diagram inside a documentation page
+- **THEN** the system opens the accessible lightbox modal displaying the enlarged image or diagram with keyboard (`Escape`, `ArrowLeft`, `ArrowRight`) and backdrop dismissal support
+
 ### Requirement: Starter documentation seed set
 The system SHALL include initial starter documentation covering at least one standalone topic guide and at least one per-project documentation set linked to a starter catalog entry.
 
