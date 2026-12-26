@@ -1,0 +1,173 @@
+---
+title: "Store Platform — Spring Boot & Kafka Contract-First PoC"
+summary: "Four-repository Contract-First and Spec-Driven microservices proof of concept combining Spring Boot 3.4 product and asynchronous Kafka KRaft inventory services, PostgreSQL 16, a React 19 operator portal, and a centralized OpenSpec + OpenAPI/AsyncAPI contract store."
+phase: "liquid"
+topics:
+  - "Spring Boot & Kafka"
+stack:
+  - "Java 21"
+  - "Spring Boot 3.4"
+  - "Apache Kafka KRaft"
+  - "PostgreSQL 16"
+  - "Flyway"
+  - "OpenAPI 3.0.3"
+  - "AsyncAPI 2.6.0"
+  - "MapStruct"
+  - "React 19"
+  - "TypeScript"
+  - "Vite 6"
+  - "Testcontainers"
+  - "OpenSpec"
+repositories:
+  - label: "Store & Contracts"
+    url: "https://github.com/masalinas/poc-springboot-kafka/tree/master/store-specs"
+    role: "Central OpenSpec store, OpenAPI 3.0.3 / AsyncAPI 2.6.0 contracts & technical architecture documentation"
+  - label: "Product Service"
+    url: "https://github.com/masalinas/poc-springboot-kafka/tree/master/store-product"
+    role: "Synchronous product catalog microservice (Spring Boot 3.4 + PostgreSQL 16)"
+  - label: "Stock Service"
+    url: "https://github.com/masalinas/poc-springboot-kafka/tree/master/store-stock"
+    role: "Asynchronous inventory microservice (Spring Boot 3.4 + Kafka KRaft + PostgreSQL 16, api/worker profiles)"
+  - label: "Web Portal"
+    url: "https://github.com/masalinas/poc-springboot-kafka/tree/master/store-portal"
+    role: "React 19 + TypeScript + Vite 6 operator portal with OpenAPI-generated types"
+status: "active"
+relatedDocs:
+  - "/docs/projects/poc-springboot-kafka/technical-architecture"
+featured: true
+updatedAt: "2026-12-26"
+---
+
+## The Problem
+
+Coordinating contracts, data consistency, and cross-service evolution across multiple backend microservices and a web frontend often leads to duplicated specifications, drifting DTOs, and brittle asynchronous event handling.
+
+**Store Platform (`poc-springboot-kafka`)** demonstrates an end-to-end **Contract-First** and **Spec-Driven Development (SDD)** architecture powered by **OpenSpec**, separating a centralized specification and contract store (`store-specs`) from three spec-free implementation repositories (`store-product`, `store-stock`, and `store-portal`).
+
+## Four-Repository Topology
+
+| Module | Role | Stack & Ports |
+| :--- | :--- | :--- |
+| **`store-specs`** | Centralized OpenSpec store, OpenAPI 3.0.3 & AsyncAPI 2.6.0 contracts, architecture docs | OpenSpec (`spec-driven`), OpenAPI, AsyncAPI |
+| **`store-product`** | Synchronous product catalog CRUD microservice (soft delete, reactivation, unique product code) | Java 21, Spring Boot 3.4.5, PostgreSQL 16 (`:5432`), HTTP `:8080` |
+| **`store-stock`** | Asynchronous inventory microservice depending on `store-product` and Apache Kafka KRaft | Java 21, Spring Boot 3.4.5, Kafka KRaft (`:9092`), PostgreSQL 16 (`:5433`), HTTP `:8081` |
+| **`store-portal`** | Operator web portal for synchronous product management and asynchronous stock polling | React 19, TypeScript 5.7, Vite 6 (`:5173`), Tailwind CSS v4 |
+
+## System Architecture
+
+```text
+                       HTTP (:5173)
+              +-----------------------------+
+              |        store-portal         |
+              |  React 19 + TS + Vite 6     |
+              |  - Products (sync CRUD)     |
+              |  - Stock (async polling)    |
+              +------+---------------+------+
+                     | Vite proxy    | Vite proxy
+       /api/v1/products              | /api/v1/stock
+                     v               v
+      +--------------------+   +---------------------------+
+      |   store-product    |   |      store-stock (api)    |
+      |   HTTP :8080       |<--|   HTTP :8081              |
+      |   Spring Boot 3.4  |   |   - POST /add, /remove    |
+      +---------+----------+   |     -> 202 + operationId  |
+                |              |   - GET /operations/{id}  |
+                v              |   - GET /stock (enriched) |
+      +--------------------+   +------+------------+-------+
+      |  PostgreSQL 16     |          |            |
+      |  (:5432)           |  PENDING |            | publish (key=productId)
+      |  - products        |          v            v
+      +--------------------+   +-------------+  +------------------------+
+                               | PostgreSQL  |  |  Apache Kafka (:9092)  |
+                               | 16 (:5433)  |  |  - stock.movements     |
+                               | - stock_    |  |  - stock.movements.dlt |
+                               |   lines     |  +-----------+------------+
+                               | - stock_    |              | consume
+                               |   operations|              | (store-stock-workers)
+                               +------^------+              v
+                                      |          +------------------------+
+                                      +----------|  store-stock (worker)  |
+                                      mutate +   |  - PENDING idempotency |
+                                      COMPLETED/ |  - validates active in |
+                                      FAILED     |    store-product       |
+                                                 +------------------------+
+```
+
+## Key Architectural Guarantees
+
+- **End-to-End Contract-First Generation:** Authoritative contracts live exclusively in `store-specs/contracts/` (`product/openapi.yaml`, `stock/openapi.yaml`, `stock/asyncapi.yaml`). Java services generate server interfaces and DTOs at build time via `openapi-generator-maven-plugin` (`interfaceOnly=true`), while `store-portal` generates strict TypeScript types directly via `openapi-typescript`.
+- **Kafka Ordering & Database-Level Stock Consistency:**
+  - `ADD` and `REMOVE` commands are partitioned in Kafka (`stock.movements`) by `productId`, guaranteeing strict per-product ordering.
+  - Exact composite tuple uniqueness on `(product_id, lot, expiration_date)`—treating `NULL == NULL`—is enforced atomically in PostgreSQL 16 using `UNIQUE NULLS NOT DISTINCT`.
+  - Quantities are persisted as `NUMERIC(18, 4)` and processed with `BigDecimal` to eliminate floating-point drift when exact removals delete a stock line.
+  - Worker idempotency under Kafka *at-least-once* delivery checks `stock_operations.status == PENDING` inside the same database transaction.
+  - Business failures (`PRODUCT_NOT_FOUND`, `PRODUCT_INACTIVE`, `STOCK_NOT_FOUND`, `INSUFFICIENT_STOCK`) are recorded as `FAILED` in `stock_operations` and never routed to the Dead-Letter Topic; deserialization errors and exhausted technical retries route to `stock.movements.dlt`.
+- **Independent Profile Scaling (`store-stock`):** Both `api` and `worker` profiles run together by default (`spring.profiles.default: api,worker`) for local development, and can scale independently in production via `--spring.profiles.active=api` (HTTP + Kafka producer) or `--spring.profiles.active=worker` (Kafka consumer only, disabling the web server via `on-profile: "worker & !api"`).
+- **Standardized RFC 9457 Error Handling:** All `4xx`/`5xx` HTTP errors return `ProblemDetail` (`application/problem+json`) via `@RestControllerAdvice` and are parsed uniformly by `store-portal`.
+- **Observability & Interactive Contract UIs:** Both microservices expose Spring Boot Actuator (`/actuator/health`, liveness/readiness probes, `/actuator/info`) and **Swagger UI** (`/swagger-ui.html`). `store-stock` additionally packages `asyncapi.yaml` at build time and serves a Contract-First **AsyncAPI UI** at `/asyncapi-ui.html`.
+
+## Interface & Contract Captures
+
+### Store Portal (React 19 + Async Stock Polling)
+
+![Store Portal web interface displaying enriched stock inventory lines, filter controls, recent Kafka operation statuses, and quick add/remove actions](../../assets/pocs/poc-springboot-kafka/store-portal.png)
+
+### Product Service Swagger UI (`store-product`)
+
+![Swagger UI documentation for store-product exposing synchronous product catalog CRUD endpoints](../../assets/pocs/poc-springboot-kafka/product-api-documentation.png)
+
+### Stock Service Swagger UI (`store-stock`)
+
+![Swagger UI documentation for store-stock exposing asynchronous add/remove stock commands, operation status polling, and enriched stock queries](../../assets/pocs/poc-springboot-kafka/stock-api-documentation.png)
+
+### Stock Service AsyncAPI UI (`stock.movements`)
+
+![Contract-First AsyncAPI UI served by store-stock documenting the stock.movements Kafka topic and message schemas](../../assets/pocs/poc-springboot-kafka/stock-async-api-documentation.png)
+
+### Centralized OpenSpec Governance UI (`store-specs`)
+
+![OpenSpec management UI showing centralized specifications, archived changes, and governance across the four repositories](../../assets/pocs/poc-springboot-kafka/specs-management-ui.png)
+
+## Local Quickstart
+
+### 1. Start Infrastructure (PostgreSQL 16 + Kafka KRaft)
+
+```bash
+# Database for store-product (port 5432)
+docker compose -f store-product/docker-compose.yml up -d
+
+# Database (port 5433) + Apache Kafka KRaft (port 9092) for store-stock
+docker compose -f store-stock/docker-compose.yml up -d
+```
+
+### 2. Run Backend Microservices
+
+```bash
+# store-product (http://localhost:8080, Swagger UI: /swagger-ui.html)
+mvn -f store-product/pom.xml spring-boot:run
+
+# store-stock (http://localhost:8081, Swagger UI: /swagger-ui.html, AsyncAPI UI: /asyncapi-ui.html)
+mvn -f store-stock/pom.xml spring-boot:run
+```
+
+### 3. Run the Operator Web Portal
+
+```bash
+cd store-portal
+npm install
+npm run generate:api
+npm run dev
+# Available at http://localhost:5173
+```
+
+### 4. Run Test Suites
+
+```bash
+mvn -f store-product/pom.xml test
+mvn -f store-stock/pom.xml test
+npm --prefix store-portal test && npm --prefix store-portal run build
+```
+
+## Technical Architecture Manual
+
+For the complete **15-page Technical Architecture PDF** (Spanish edition with clickable TOC and PDF outlines) and a deeper look at the centralized OpenSpec governance and contract-generation pipeline, see the [Store Platform Technical Architecture & OpenSpec Guide](/docs/projects/poc-springboot-kafka/technical-architecture).

@@ -1,0 +1,125 @@
+---
+title: "Store Platform — Technical Architecture & OpenSpec Guide"
+summary: "15-page Technical Architecture PDF deliverable plus a breakdown of the centralized OpenSpec governance store, Contract-First OpenAPI/AsyncAPI generation pipeline, and verification matrix for poc-springboot-kafka."
+docKind: "project"
+projectSlug: "poc-springboot-kafka"
+topics:
+  - "Spring Boot & Kafka"
+order: 1
+updatedAt: "2026-12-26"
+---
+
+## Technical Architecture PDF Deliverable
+
+The complete 15-page A4 architecture manual compiled from `store-specs/docs/doc-tech.pdf` is hosted directly on `liquidcomputing.io` for browser reading, download, or inline preview.
+
+<div
+  class="not-prose my-6 rounded-2xl border p-5 sm:p-6"
+  style="border-color: var(--lc-liquid-border); background: linear-gradient(135deg, var(--lc-liquid-soft), var(--lc-bg-elevated));"
+>
+  <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+    <div>
+      <span
+        class="font-mono text-[11px] font-semibold uppercase tracking-wider"
+        style="color: var(--lc-liquid);"
+      >
+        Technical Architecture Manual · Spanish Edition (PDF)
+      </span>
+      <h3 class="mt-1 text-lg font-bold" style="color: var(--lc-text-strong);">
+        Store Platform — Arquitectura Técnica y Gobernanza OpenSpec
+      </h3>
+    </div>
+    <span class="font-mono text-xs" style="color: var(--lc-text-muted);">
+      15 pages · 1.5 MB · A4 with clickable TOC &amp; PDF outlines
+    </span>
+  </div>
+
+  <p class="mb-4 text-xs leading-relaxed" style="color: var(--lc-text-muted);">
+    Covers the four-repository OpenSpec workset architecture (<code>store-specs</code>, <code>store-product</code>, <code>store-stock</code>, <code>store-portal</code>), OpenAPI 3.0.3 and AsyncAPI 2.6.0 Contract-First codegen, PostgreSQL 16 Flyway schema design (<code>UNIQUE NULLS NOT DISTINCT</code>, <code>NUMERIC(18, 4)</code>), Apache Kafka 3.9 KRaft ordering/idempotency/DLT semantics, independent <code>api</code>/<code>worker</code> profile scaling, RFC 9457 <code>ProblemDetail</code> error mapping, and local Docker Compose / Testcontainers execution.
+  </p>
+
+  <div class="flex flex-wrap items-center gap-2.5">
+    <a
+      href="/docs/poc-springboot-kafka-tech-doc.pdf"
+      target="_blank"
+      rel="noopener noreferrer"
+      class="inline-flex items-center justify-center rounded-lg border px-4 py-2 font-mono text-xs font-semibold transition-opacity hover:opacity-90"
+      style="border-color: var(--lc-liquid); background-color: var(--lc-liquid); color: var(--lc-bg);"
+    >
+      Open Technical Manual PDF &#8599;
+    </a>
+    <a
+      href="/docs/poc-springboot-kafka-tech-doc.pdf"
+      download="poc-springboot-kafka-tech-doc.pdf"
+      class="inline-flex items-center justify-center rounded-lg border px-4 py-2 font-mono text-xs font-medium transition-colors"
+      style="border-color: var(--lc-border-strong); background-color: var(--lc-surface); color: var(--lc-text-strong);"
+    >
+      Download PDF
+    </a>
+  </div>
+
+  <details
+    class="mt-4 rounded-xl border"
+    style="border-color: var(--lc-border); background-color: var(--lc-surface);"
+  >
+    <summary
+      class="cursor-pointer select-none px-4 py-3 font-mono text-xs font-semibold"
+      style="color: var(--lc-text-strong);"
+    >
+      Preview Technical Manual PDF inline (15 pages · 1.5 MB)
+    </summary>
+    <div class="border-t p-3" style="border-color: var(--lc-border);">
+      <iframe
+        src="/docs/poc-springboot-kafka-tech-doc.pdf#view=FitH"
+        title="Store Platform Technical Architecture PDF"
+        class="h-[680px] w-full rounded-lg border"
+        style="border-color: var(--lc-border); background-color: #ffffff;"
+        loading="lazy"
+      />
+    </div>
+  </details>
+</div>
+
+## Centralized OpenSpec Governance Model
+
+Rather than duplicating `openspec/` directories across every microservice and frontend, the platform registers `store-specs` as a single standalone specification store and keeps the three runtime repositories completely spec-free:
+
+```text
+store-specs (Central Spec & Contract Store)
+├── openspec/config.yaml        # Cross-repo conventions & artifact rules
+├── openspec/specs/             # Durable system capability specifications
+│   ├── product-catalog-api
+│   ├── stock-inventory-api
+│   ├── store-product-service
+│   ├── store-stock-service
+│   └── store-portal-web
+├── contracts/
+│   ├── product/openapi.yaml    # OpenAPI 3.0.3 (store-product)
+│   └── stock/
+│       ├── openapi.yaml        # OpenAPI 3.0.3 (store-stock HTTP API)
+│       └── asyncapi.yaml       # AsyncAPI 2.6.0 (stock.movements Kafka topic)
+└── docs/doc-tech.pdf           # Regenerable A4 technical architecture manual
+```
+
+Every cross-repository feature follows four explicit phases:
+1. **`/openspec-explore`** — Investigate trade-offs and codebase constraints with zero code edits.
+2. **`/openspec-propose`** — Author `proposal.md`, delta `specs/`, `design.md`, and repo-prefixed `tasks.md` (`[store-product]`, `[store-stock]`, `[store-portal]`, `[store-specs]`).
+3. **`/openspec-apply-change`** — Implement tasks step-by-step with real test verification.
+4. **`/openspec-archive-change`** — Sync delta specs into main capabilities, validate strictly, and archive.
+
+## Contract-First Codegen Pipeline
+
+| Consumer | Contract Source | Generator / Tooling | Generated Output |
+| :--- | :--- | :--- | :--- |
+| **`store-product`** | `store-specs/contracts/product/openapi.yaml` | `openapi-generator-maven-plugin` (`useSpringBoot3=true`, `interfaceOnly=true`) | Spring MVC controller interfaces & Bean Validation DTOs |
+| **`store-stock`** | `store-specs/contracts/stock/openapi.yaml` | `openapi-generator-maven-plugin` (`useSpringBoot3=true`, `interfaceOnly=true`) | Spring MVC controller interfaces & async command/operation DTOs |
+| **`store-stock`** | `store-specs/contracts/stock/asyncapi.yaml` | Maven resource packaging + `@asyncapi/web-component` | Served at `/asyncapi-ui.html` and `/asyncapi/asyncapi.yaml` |
+| **`store-portal`** | `product/openapi.yaml` + `stock/openapi.yaml` | `openapi-typescript` (`npm run generate:api`) | Strict TypeScript request/response & RFC 9457 error types |
+
+## Verification & Quality Matrix
+
+| Module | Test Stack | Verified Behaviors |
+| :--- | :--- | :--- |
+| **`store-product`** | JUnit 5, Mockito, `@SpringBootTest` + `MockMvc`, Testcontainers PostgreSQL 16 | Product CRUD, unique code conflict (`409`), soft delete & reactivation, Flyway `ddl-auto=validate`, Actuator health |
+| **`store-stock`** | JUnit 5, Mockito, Testcontainers PostgreSQL 16 + Kafka KRaft, WireMock, Awaitility | `202 Accepted` async commands, Kafka per-`productId` ordering, `UNIQUE NULLS NOT DISTINCT`, `BigDecimal` exact deletion, `PENDING` idempotency, DLT routing, `store-product` enrichment |
+| **`store-portal`** | Vitest 3, React Testing Library, jsdom, `tsc`, Vite build | Product CRUD forms, async operation polling states, RFC 9457 `ProblemDetail` banner rendering |
