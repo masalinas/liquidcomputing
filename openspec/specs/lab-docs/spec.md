@@ -64,7 +64,7 @@ The system SHALL allow standalone topic documentation entries (`docKind: "topic"
 - **THEN** the documentation page renders normally without displaying a repository link in the header
 
 ### Requirement: Locally hosted PDF deliverables in documentation guides
-The system SHALL serve compiled PDF deliverables referenced by documentation guides as static assets under `/docs/<filename>.pdf` so visitors can read them directly in the browser or download them from the site without relying on third-party raw file redirects.
+The system SHALL serve compiled PDF deliverables referenced by documentation guides as static assets under `/docs/<filename>.pdf` (or `/docs/<subdir>/<filename>.pdf`) so visitors can read them directly in the browser or download them from the site without relying on third-party raw file redirects.
 
 #### Scenario: Visitor accesses the Spring Boot 3.5 Microservices Architecture Guide
 - **WHEN** a visitor navigates to `/docs/architecture/spring-boot-microservices-guide`
@@ -89,3 +89,7 @@ The system SHALL serve compiled PDF deliverables referenced by documentation gui
 #### Scenario: Visitor accesses the Store Platform (poc-springboot-kafka) Technical Architecture Guide
 - **WHEN** a visitor navigates to `/docs/projects/poc-springboot-kafka/technical-architecture`
 - **THEN** the page links back to the parent PoC (`/pocs/poc-springboot-kafka`) and its four module repositories (`Store & Contracts`, `Product Service`, `Stock Service`, `Web Portal`), and provides direct read/download links and an expandable inline preview for `/docs/poc-springboot-kafka-tech-doc.pdf`
+
+#### Scenario: Visitor accesses the Kubernetes Administrator (CKA) Training & Labs Suite
+- **WHEN** a visitor navigates to `/docs/training-kubernetes/cka-training-suite`
+- **THEN** the page groups all 13 CKA training repositories across four learning pillars with safe external GitHub links (`rel="noopener noreferrer"`), includes a Mermaid learning-path diagram, and provides direct read/download links and lazy-loaded inline previews for all 13 locally hosted PDF deliverables under `/docs/cka/`

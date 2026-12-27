@@ -1,0 +1,833 @@
+---
+title: "Kubernetes Administrator (CKA) — Complete Training & Labs Suite"
+summary: "Unified learning hub grouping 13 Kubernetes CKA training repositories and 13 locally hosted PDF manuals — spanning course slides, teaching guide, a 224-page CKA notebook, 48 workbook exercises, 214 rapid-response labs (general, kubeadm, and minikube), a CKA mock exam with solutions, production cluster guides, and cluster operations tooling."
+docKind: "topic"
+topic: "Training & Kubernetes"
+topics:
+  - "Training & Kubernetes"
+repoUrl: "https://github.com/masalinas/training-kubernetes-admin"
+order: 1
+updatedAt: "2026-12-27"
+---
+
+## Overview & Learning Path
+
+This Field Manual hub consolidates **13 interrelated Kubernetes Administrator (CKA) repositories** and **13 locally hosted, directly downloadable PDF guides** into a single structured curriculum. Every PDF can be opened directly in the browser, downloaded locally, or previewed inline on demand.
+
+```mermaid
+flowchart TD
+    P1["Phase 1: Core Curriculum<br/>Course Slides - Teaching Guide - 224p CKA Notebook"]
+    P2["Phase 2: Practice and Exam Prep<br/>48 Workbook Exercises - 214 Rapid Labs - CKA Mock Exam"]
+    P3["Phase 3: Production Clusters and Observability<br/>kubeadm from Scratch - Observability - PostgreSQL - MongoDB"]
+    P4["Phase 4: Operations and Diagnostics Tooling<br/>Headlamp Web UI - k9s TUI - Popeye Cluster Sanitizer"]
+
+    P1 --> P2
+    P2 --> P3
+    P3 --> P4
+```
+
+## Quick Repository Index (13 Repositories)
+
+| Pillar | Repository | Scope | Hosted PDF(s) |
+| :--- | :--- | :--- | :--- |
+| **1. Core Curriculum** | [`masalinas/training-kubernetes-admin`](https://github.com/masalinas/training-kubernetes-admin) | Course slide deck & instructor teaching guide | 2 PDFs (Slides + Teaching Guide) |
+| **1. Core Curriculum** | [`masalinas/poc-training-k8s-notebook`](https://github.com/masalinas/poc-training-k8s-notebook) | Full CKA study textbook covering all exam domains | 1 PDF (224 pages) |
+| **2. Practice & Exam** | [`masalinas/poc-training-k8s-workbook`](https://github.com/masalinas/poc-training-k8s-workbook) | 48 hands-on exercises across difficulty tiers | 1 PDF (88 pages) |
+| **2. Practice & Exam** | [`masalinas/training-kubernetes-admin-labs`](https://github.com/masalinas/training-kubernetes-admin-labs) | 214 rapid-response CKA lab drills | 3 PDFs (General, kubeadm, Minikube) |
+| **2. Practice & Exam** | [`masalinas/poc-training-k8s-cka`](https://github.com/masalinas/poc-training-k8s-cka) | CKA certification mock exam simulation & solutions | 2 PDFs (Exam + Solutions) |
+| **2. Practice & Exam** | [`masalinas/poc-training-k8s-samples`](https://github.com/masalinas/poc-training-k8s-samples) | Supplemental Kubernetes exercises & manifests | Repository source |
+| **3. Clusters & Ops** | [`masalinas/poc-training-k8s-cluster-kubeadm`](https://github.com/masalinas/poc-training-k8s-cluster-kubeadm) | Step-by-step `kubeadm` cluster deployment from scratch | 1 PDF (58 pages) |
+| **3. Clusters & Ops** | [`masalinas/poc-training-k8s-observability`](https://github.com/masalinas/poc-training-k8s-observability) | Observability stack & telemetry management on Kubernetes | 1 PDF (13 pages) |
+| **3. Clusters & Ops** | [`masalinas/poc-training-k8s-cluster-postgresql`](https://github.com/masalinas/poc-training-k8s-cluster-postgresql) | Practical guide to PostgreSQL clusters on Kubernetes | 1 PDF (13 pages) |
+| **3. Clusters & Ops** | [`masalinas/poc-training-k8s-cluster-mongo`](https://github.com/masalinas/poc-training-k8s-cluster-mongo) | Practical guide to MongoDB StatefulSet clusters | 1 PDF (22 pages) |
+| **4. Tooling** | [`masalinas/doc-k8s-headlamp`](https://github.com/masalinas/doc-k8s-headlamp) | Installing & operating **Headlamp** (Kubernetes Web UI) | Repository guide |
+| **4. Tooling** | [`masalinas/doc-k8s-k9s`](https://github.com/masalinas/doc-k8s-k9s) | Installing & operating **k9s** (Terminal cluster UI) | Repository guide |
+| **4. Tooling** | [`masalinas/doc-k8s-popeye`](https://github.com/masalinas/doc-k8s-popeye) | Installing & operating **Popeye** (Cluster sanitizer) | Repository guide |
+
+---
+
+## 1. Core Curriculum & Reference
+
+### Course Presentation & Teaching Guide
+
+Repository: [`masalinas/training-kubernetes-admin`](https://github.com/masalinas/training-kubernetes-admin) — Course slide deck summarizing the full CKA notebook together with the instructor teaching guide (*Guía del Docente*).
+
+<div
+  class="not-prose my-6 rounded-2xl border p-5 sm:p-6"
+  style="border-color: var(--lc-liquid-border); background: linear-gradient(135deg, var(--lc-liquid-soft), var(--lc-bg-elevated));"
+>
+  <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+    <div>
+      <span class="font-mono text-[11px] font-semibold uppercase tracking-wider" style="color: var(--lc-liquid);">
+        Pillar 1 · Slides &amp; Instructor Guide
+      </span>
+      <h4 class="mt-1 text-lg font-bold" style="color: var(--lc-text-strong);">
+        Kubernetes Administration — Presentation &amp; Teaching Guide
+      </h4>
+    </div>
+    <a
+      href="https://github.com/masalinas/training-kubernetes-admin"
+      target="_blank"
+      rel="noopener noreferrer"
+      class="font-mono text-xs font-medium hover:underline"
+      style="color: var(--lc-liquid);"
+    >
+      GitHub Repo &#8599;
+    </a>
+  </div>
+
+  <div class="grid gap-4 sm:grid-cols-2">
+    <div class="rounded-xl border p-4" style="border-color: var(--lc-border); background-color: var(--lc-surface);">
+      <div class="mb-1 font-mono text-[11px] font-semibold uppercase tracking-wider" style="color: var(--lc-text-muted);">
+        Course Slide Deck · 107 pages · 837 KB
+      </div>
+      <p class="mb-3 text-xs leading-relaxed" style="color: var(--lc-text-muted);">
+        Structured visual slides summarizing every module of the CKA syllabus.
+      </p>
+      <div class="flex flex-wrap gap-2">
+        <a
+          href="/docs/cka/kubernetes-administracion-presentacion.pdf"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center justify-center rounded-lg border px-3 py-1.5 font-mono text-xs font-semibold transition-opacity hover:opacity-90"
+          style="border-color: var(--lc-liquid); background-color: var(--lc-liquid); color: var(--lc-bg);"
+        >
+          Open PDF &#8599;
+        </a>
+        <a
+          href="/docs/cka/kubernetes-administracion-presentacion.pdf"
+          download="kubernetes-administracion-presentacion.pdf"
+          class="inline-flex items-center justify-center rounded-lg border px-3 py-1.5 font-mono text-xs font-medium"
+          style="border-color: var(--lc-border-strong); background-color: var(--lc-bg-elevated); color: var(--lc-text-strong);"
+        >
+          Download
+        </a>
+      </div>
+    </div>
+
+    <div class="rounded-xl border p-4" style="border-color: var(--lc-border); background-color: var(--lc-surface);">
+      <div class="mb-1 font-mono text-[11px] font-semibold uppercase tracking-wider" style="color: var(--lc-text-muted);">
+        Instructor Teaching Guide · 1.8 MB
+      </div>
+      <p class="mb-3 text-xs leading-relaxed" style="color: var(--lc-text-muted);">
+        Detailed session plan, learning objectives, and delivery notes (<em>Guía del Docente</em>).
+      </p>
+      <div class="flex flex-wrap gap-2">
+        <a
+          href="/docs/cka/guia-del-docente.pdf"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center justify-center rounded-lg border px-3 py-1.5 font-mono text-xs font-semibold transition-opacity hover:opacity-90"
+          style="border-color: var(--lc-liquid); background-color: var(--lc-liquid); color: var(--lc-bg);"
+        >
+          Open PDF &#8599;
+        </a>
+        <a
+          href="/docs/cka/guia-del-docente.pdf"
+          download="guia-del-docente.pdf"
+          class="inline-flex items-center justify-center rounded-lg border px-3 py-1.5 font-mono text-xs font-medium"
+          style="border-color: var(--lc-border-strong); background-color: var(--lc-bg-elevated); color: var(--lc-text-strong);"
+        >
+          Download
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <div class="mt-4 space-y-2">
+    <details class="rounded-xl border" style="border-color: var(--lc-border); background-color: var(--lc-surface);">
+      <summary class="cursor-pointer select-none px-4 py-2.5 font-mono text-xs font-semibold" style="color: var(--lc-text-strong);">
+        Preview Course Slide Deck inline (107 pages · 837 KB)
+      </summary>
+      <div class="border-t p-3" style="border-color: var(--lc-border);">
+        <iframe
+          src="/docs/cka/kubernetes-administracion-presentacion.pdf#view=FitH"
+          title="Kubernetes Administration Presentation PDF"
+          class="h-[620px] w-full rounded-lg border"
+          style="border-color: var(--lc-border); background-color: #ffffff;"
+          loading="lazy"
+        />
+      </div>
+    </details>
+    <details class="rounded-xl border" style="border-color: var(--lc-border); background-color: var(--lc-surface);">
+      <summary class="cursor-pointer select-none px-4 py-2.5 font-mono text-xs font-semibold" style="color: var(--lc-text-strong);">
+        Preview Instructor Teaching Guide inline (1.8 MB)
+      </summary>
+      <div class="border-t p-3" style="border-color: var(--lc-border);">
+        <iframe
+          src="/docs/cka/guia-del-docente.pdf#view=FitH"
+          title="Instructor Teaching Guide PDF"
+          class="h-[620px] w-full rounded-lg border"
+          style="border-color: var(--lc-border); background-color: #ffffff;"
+          loading="lazy"
+        />
+      </div>
+    </details>
+  </div>
+</div>
+
+### Detailed CKA Study Notebook
+
+Repository: [`masalinas/poc-training-k8s-notebook`](https://github.com/masalinas/poc-training-k8s-notebook) — Comprehensive 224-page reference textbook covering every module required to pass the **Certified Kubernetes Administrator (CKA)** exam.
+
+<div
+  class="not-prose my-6 rounded-2xl border p-5 sm:p-6"
+  style="border-color: var(--lc-liquid-border); background: linear-gradient(135deg, var(--lc-liquid-soft), var(--lc-bg-elevated));"
+>
+  <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+    <div>
+      <span class="font-mono text-[11px] font-semibold uppercase tracking-wider" style="color: var(--lc-liquid);">
+        Pillar 1 · Reference Textbook
+      </span>
+      <h4 class="mt-1 text-lg font-bold" style="color: var(--lc-text-strong);">
+        Kubernetes Administration Notebook (CKA Full Syllabus)
+      </h4>
+    </div>
+    <span class="font-mono text-xs" style="color: var(--lc-text-muted);">
+      224 pages · 15 MB
+    </span>
+  </div>
+  <p class="mb-4 text-xs leading-relaxed" style="color: var(--lc-text-muted);">
+    Full technical text backing the course slides: cluster architecture, RBAC &amp; security, scheduling, workloads, services &amp; networking, storage, and troubleshooting.
+  </p>
+  <div class="flex flex-wrap items-center gap-2.5">
+    <a
+      href="/docs/cka/k8s-admin-notebook.pdf"
+      target="_blank"
+      rel="noopener noreferrer"
+      class="inline-flex items-center justify-center rounded-lg border px-4 py-2 font-mono text-xs font-semibold transition-opacity hover:opacity-90"
+      style="border-color: var(--lc-liquid); background-color: var(--lc-liquid); color: var(--lc-bg);"
+    >
+      Open CKA Notebook PDF &#8599;
+    </a>
+    <a
+      href="/docs/cka/k8s-admin-notebook.pdf"
+      download="k8s-admin-notebook.pdf"
+      class="inline-flex items-center justify-center rounded-lg border px-4 py-2 font-mono text-xs font-medium"
+      style="border-color: var(--lc-border-strong); background-color: var(--lc-surface); color: var(--lc-text-strong);"
+    >
+      Download PDF
+    </a>
+    <a
+      href="https://github.com/masalinas/poc-training-k8s-notebook"
+      target="_blank"
+      rel="noopener noreferrer"
+      class="font-mono text-xs font-medium hover:underline"
+      style="color: var(--lc-liquid);"
+    >
+      GitHub Repo &#8599;
+    </a>
+  </div>
+  <details class="mt-4 rounded-xl border" style="border-color: var(--lc-border); background-color: var(--lc-surface);">
+    <summary class="cursor-pointer select-none px-4 py-2.5 font-mono text-xs font-semibold" style="color: var(--lc-text-strong);">
+      Preview CKA Notebook PDF inline (224 pages · 15 MB)
+    </summary>
+    <div class="border-t p-3" style="border-color: var(--lc-border);">
+      <iframe
+        src="/docs/cka/k8s-admin-notebook.pdf#view=FitH"
+        title="Kubernetes Administration Notebook PDF"
+        class="h-[660px] w-full rounded-lg border"
+        style="border-color: var(--lc-border); background-color: #ffffff;"
+        loading="lazy"
+      />
+    </div>
+  </details>
+</div>
+
+---
+
+## 2. Hands-On Practice & Exam Prep
+
+### 48-Exercise Kubernetes Workbook
+
+Repository: [`masalinas/poc-training-k8s-workbook`](https://github.com/masalinas/poc-training-k8s-workbook) — Hands-on workbook featuring **48 progressive Kubernetes exercises** spanning foundational through advanced cluster administration difficulty levels.
+
+<div
+  class="not-prose my-6 rounded-2xl border p-5 sm:p-6"
+  style="border-color: var(--lc-liquid-border); background: linear-gradient(135deg, var(--lc-liquid-soft), var(--lc-bg-elevated));"
+>
+  <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+    <div>
+      <span class="font-mono text-[11px] font-semibold uppercase tracking-wider" style="color: var(--lc-liquid);">
+        Pillar 2 · Practical Workbook
+      </span>
+      <h4 class="mt-1 text-lg font-bold" style="color: var(--lc-text-strong);">
+        Kubernetes Exercises Workbook (48 Exercises)
+      </h4>
+    </div>
+    <span class="font-mono text-xs" style="color: var(--lc-text-muted);">
+      88 pages · 1.4 MB
+    </span>
+  </div>
+  <div class="flex flex-wrap items-center gap-2.5">
+    <a
+      href="/docs/cka/k8s-exercises-workbook.pdf"
+      target="_blank"
+      rel="noopener noreferrer"
+      class="inline-flex items-center justify-center rounded-lg border px-4 py-2 font-mono text-xs font-semibold transition-opacity hover:opacity-90"
+      style="border-color: var(--lc-liquid); background-color: var(--lc-liquid); color: var(--lc-bg);"
+    >
+      Open Workbook PDF &#8599;
+    </a>
+    <a
+      href="/docs/cka/k8s-exercises-workbook.pdf"
+      download="k8s-exercises-workbook.pdf"
+      class="inline-flex items-center justify-center rounded-lg border px-4 py-2 font-mono text-xs font-medium"
+      style="border-color: var(--lc-border-strong); background-color: var(--lc-surface); color: var(--lc-text-strong);"
+    >
+      Download PDF
+    </a>
+    <a
+      href="https://github.com/masalinas/poc-training-k8s-workbook"
+      target="_blank"
+      rel="noopener noreferrer"
+      class="font-mono text-xs font-medium hover:underline"
+      style="color: var(--lc-liquid);"
+    >
+      GitHub Repo &#8599;
+    </a>
+  </div>
+  <details class="mt-4 rounded-xl border" style="border-color: var(--lc-border); background-color: var(--lc-surface);">
+    <summary class="cursor-pointer select-none px-4 py-2.5 font-mono text-xs font-semibold" style="color: var(--lc-text-strong);">
+      Preview Workbook PDF inline (88 pages · 1.4 MB)
+    </summary>
+    <div class="border-t p-3" style="border-color: var(--lc-border);">
+      <iframe
+        src="/docs/cka/k8s-exercises-workbook.pdf#view=FitH"
+        title="Kubernetes Exercises Workbook PDF"
+        class="h-[640px] w-full rounded-lg border"
+        style="border-color: var(--lc-border); background-color: #ffffff;"
+        loading="lazy"
+      />
+    </div>
+  </details>
+</div>
+
+### 214 Rapid-Response CKA Lab Drills (3 Cluster Editions)
+
+Repository: [`masalinas/training-kubernetes-admin-labs`](https://github.com/masalinas/training-kubernetes-admin-labs) — **214 rapid-response exercises** covering every CKA exam domain, compiled into three tailored editions (**General**, **kubeadm**, and **Minikube**).
+
+<div
+  class="not-prose my-6 rounded-2xl border p-5 sm:p-6"
+  style="border-color: var(--lc-liquid-border); background: linear-gradient(135deg, var(--lc-liquid-soft), var(--lc-bg-elevated));"
+>
+  <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+    <div>
+      <span class="font-mono text-[11px] font-semibold uppercase tracking-wider" style="color: var(--lc-liquid);">
+        Pillar 2 · 214 Rapid-Response Drills
+      </span>
+      <h4 class="mt-1 text-lg font-bold" style="color: var(--lc-text-strong);">
+        Kubernetes Administration Labs (3 Environment Editions)
+      </h4>
+    </div>
+    <a
+      href="https://github.com/masalinas/training-kubernetes-admin-labs"
+      target="_blank"
+      rel="noopener noreferrer"
+      class="font-mono text-xs font-medium hover:underline"
+      style="color: var(--lc-liquid);"
+    >
+      GitHub Repo &#8599;
+    </a>
+  </div>
+
+  <div class="grid gap-4 sm:grid-cols-3">
+    <div class="rounded-xl border p-4" style="border-color: var(--lc-border); background-color: var(--lc-surface);">
+      <div class="mb-1 font-mono text-[11px] font-semibold uppercase tracking-wider" style="color: var(--lc-text-muted);">
+        General Edition
+      </div>
+      <div class="mb-3 text-xs" style="color: var(--lc-text-muted);">206 pages · 11 MB</div>
+      <div class="flex flex-wrap gap-2">
+        <a
+          href="/docs/cka/kubernetes-administracion-laboratorios.pdf"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center justify-center rounded-lg border px-3 py-1.5 font-mono text-xs font-semibold transition-opacity hover:opacity-90"
+          style="border-color: var(--lc-liquid); background-color: var(--lc-liquid); color: var(--lc-bg);"
+        >
+          Open &#8599;
+        </a>
+        <a
+          href="/docs/cka/kubernetes-administracion-laboratorios.pdf"
+          download="kubernetes-administracion-laboratorios.pdf"
+          class="inline-flex items-center justify-center rounded-lg border px-3 py-1.5 font-mono text-xs font-medium"
+          style="border-color: var(--lc-border-strong); background-color: var(--lc-bg-elevated); color: var(--lc-text-strong);"
+        >
+          Download
+        </a>
+      </div>
+    </div>
+
+    <div class="rounded-xl border p-4" style="border-color: var(--lc-border); background-color: var(--lc-surface);">
+      <div class="mb-1 font-mono text-[11px] font-semibold uppercase tracking-wider" style="color: var(--lc-text-muted);">
+        kubeadm Edition
+      </div>
+      <div class="mb-3 text-xs" style="color: var(--lc-text-muted);">206 pages · 11 MB</div>
+      <div class="flex flex-wrap gap-2">
+        <a
+          href="/docs/cka/kubernetes-administracion-laboratorios-kubeadm.pdf"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center justify-center rounded-lg border px-3 py-1.5 font-mono text-xs font-semibold transition-opacity hover:opacity-90"
+          style="border-color: var(--lc-liquid); background-color: var(--lc-liquid); color: var(--lc-bg);"
+        >
+          Open &#8599;
+        </a>
+        <a
+          href="/docs/cka/kubernetes-administracion-laboratorios-kubeadm.pdf"
+          download="kubernetes-administracion-laboratorios-kubeadm.pdf"
+          class="inline-flex items-center justify-center rounded-lg border px-3 py-1.5 font-mono text-xs font-medium"
+          style="border-color: var(--lc-border-strong); background-color: var(--lc-bg-elevated); color: var(--lc-text-strong);"
+        >
+          Download
+        </a>
+      </div>
+    </div>
+
+    <div class="rounded-xl border p-4" style="border-color: var(--lc-border); background-color: var(--lc-surface);">
+      <div class="mb-1 font-mono text-[11px] font-semibold uppercase tracking-wider" style="color: var(--lc-text-muted);">
+        Minikube Edition
+      </div>
+      <div class="mb-3 text-xs" style="color: var(--lc-text-muted);">206 pages · 11 MB</div>
+      <div class="flex flex-wrap gap-2">
+        <a
+          href="/docs/cka/kubernetes-administracion-laboratorios-minikube.pdf"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center justify-center rounded-lg border px-3 py-1.5 font-mono text-xs font-semibold transition-opacity hover:opacity-90"
+          style="border-color: var(--lc-liquid); background-color: var(--lc-liquid); color: var(--lc-bg);"
+        >
+          Open &#8599;
+        </a>
+        <a
+          href="/docs/cka/kubernetes-administracion-laboratorios-minikube.pdf"
+          download="kubernetes-administracion-laboratorios-minikube.pdf"
+          class="inline-flex items-center justify-center rounded-lg border px-3 py-1.5 font-mono text-xs font-medium"
+          style="border-color: var(--lc-border-strong); background-color: var(--lc-bg-elevated); color: var(--lc-text-strong);"
+        >
+          Download
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <div class="mt-4 space-y-2">
+    <details class="rounded-xl border" style="border-color: var(--lc-border); background-color: var(--lc-surface);">
+      <summary class="cursor-pointer select-none px-4 py-2.5 font-mono text-xs font-semibold" style="color: var(--lc-text-strong);">
+        Preview General Labs Edition inline (206 pages · 11 MB)
+      </summary>
+      <div class="border-t p-3" style="border-color: var(--lc-border);">
+        <iframe
+          src="/docs/cka/kubernetes-administracion-laboratorios.pdf#view=FitH"
+          title="Kubernetes Administration Labs General PDF"
+          class="h-[640px] w-full rounded-lg border"
+          style="border-color: var(--lc-border); background-color: #ffffff;"
+          loading="lazy"
+        />
+      </div>
+    </details>
+    <details class="rounded-xl border" style="border-color: var(--lc-border); background-color: var(--lc-surface);">
+      <summary class="cursor-pointer select-none px-4 py-2.5 font-mono text-xs font-semibold" style="color: var(--lc-text-strong);">
+        Preview kubeadm Labs Edition inline (206 pages · 11 MB)
+      </summary>
+      <div class="border-t p-3" style="border-color: var(--lc-border);">
+        <iframe
+          src="/docs/cka/kubernetes-administracion-laboratorios-kubeadm.pdf#view=FitH"
+          title="Kubernetes Administration Labs kubeadm PDF"
+          class="h-[640px] w-full rounded-lg border"
+          style="border-color: var(--lc-border); background-color: #ffffff;"
+          loading="lazy"
+        />
+      </div>
+    </details>
+    <details class="rounded-xl border" style="border-color: var(--lc-border); background-color: var(--lc-surface);">
+      <summary class="cursor-pointer select-none px-4 py-2.5 font-mono text-xs font-semibold" style="color: var(--lc-text-strong);">
+        Preview Minikube Labs Edition inline (206 pages · 11 MB)
+      </summary>
+      <div class="border-t p-3" style="border-color: var(--lc-border);">
+        <iframe
+          src="/docs/cka/kubernetes-administracion-laboratorios-minikube.pdf#view=FitH"
+          title="Kubernetes Administration Labs Minikube PDF"
+          class="h-[640px] w-full rounded-lg border"
+          style="border-color: var(--lc-border); background-color: #ffffff;"
+          loading="lazy"
+        />
+      </div>
+    </details>
+  </div>
+</div>
+
+### CKA Mock Exam Simulation & Solutions
+
+Repository: [`masalinas/poc-training-k8s-cka`](https://github.com/masalinas/poc-training-k8s-cka) — Full timed CKA exam simulation paired with a separate step-by-step solutions manual.
+
+<div
+  class="not-prose my-6 rounded-2xl border p-5 sm:p-6"
+  style="border-color: var(--lc-liquid-border); background: linear-gradient(135deg, var(--lc-liquid-soft), var(--lc-bg-elevated));"
+>
+  <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+    <div>
+      <span class="font-mono text-[11px] font-semibold uppercase tracking-wider" style="color: var(--lc-liquid);">
+        Pillar 2 · Exam Simulation
+      </span>
+      <h4 class="mt-1 text-lg font-bold" style="color: var(--lc-text-strong);">
+        CKA Certification Mock Exam &amp; Solutions
+      </h4>
+    </div>
+    <a
+      href="https://github.com/masalinas/poc-training-k8s-cka"
+      target="_blank"
+      rel="noopener noreferrer"
+      class="font-mono text-xs font-medium hover:underline"
+      style="color: var(--lc-liquid);"
+    >
+      GitHub Repo &#8599;
+    </a>
+  </div>
+
+  <div class="grid gap-4 sm:grid-cols-2">
+    <div class="rounded-xl border p-4" style="border-color: var(--lc-border); background-color: var(--lc-surface);">
+      <div class="mb-1 font-mono text-[11px] font-semibold uppercase tracking-wider" style="color: var(--lc-text-muted);">
+        Exam Prompts · 19 pages · 582 KB
+      </div>
+      <p class="mb-3 text-xs leading-relaxed" style="color: var(--lc-text-muted);">
+        Realistic CKA exam scenarios to practice under timed conditions.
+      </p>
+      <div class="flex flex-wrap gap-2">
+        <a
+          href="/docs/cka/cka-exam-simulation.pdf"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center justify-center rounded-lg border px-3 py-1.5 font-mono text-xs font-semibold transition-opacity hover:opacity-90"
+          style="border-color: var(--lc-liquid); background-color: var(--lc-liquid); color: var(--lc-bg);"
+        >
+          Open Exam PDF &#8599;
+        </a>
+        <a
+          href="/docs/cka/cka-exam-simulation.pdf"
+          download="cka-exam-simulation.pdf"
+          class="inline-flex items-center justify-center rounded-lg border px-3 py-1.5 font-mono text-xs font-medium"
+          style="border-color: var(--lc-border-strong); background-color: var(--lc-bg-elevated); color: var(--lc-text-strong);"
+        >
+          Download
+        </a>
+      </div>
+    </div>
+
+    <div class="rounded-xl border p-4" style="border-color: var(--lc-border); background-color: var(--lc-surface);">
+      <div class="mb-1 font-mono text-[11px] font-semibold uppercase tracking-wider" style="color: var(--lc-text-muted);">
+        Verified Solutions · 33 pages · 355 KB
+      </div>
+      <p class="mb-3 text-xs leading-relaxed" style="color: var(--lc-text-muted);">
+        Complete step-by-step solutions and validation commands for every exam task.
+      </p>
+      <div class="flex flex-wrap gap-2">
+        <a
+          href="/docs/cka/cka-exam-simulation-sol.pdf"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center justify-center rounded-lg border px-3 py-1.5 font-mono text-xs font-semibold transition-opacity hover:opacity-90"
+          style="border-color: var(--lc-liquid); background-color: var(--lc-liquid); color: var(--lc-bg);"
+        >
+          Open Solutions PDF &#8599;
+        </a>
+        <a
+          href="/docs/cka/cka-exam-simulation-sol.pdf"
+          download="cka-exam-simulation-sol.pdf"
+          class="inline-flex items-center justify-center rounded-lg border px-3 py-1.5 font-mono text-xs font-medium"
+          style="border-color: var(--lc-border-strong); background-color: var(--lc-bg-elevated); color: var(--lc-text-strong);"
+        >
+          Download
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <div class="mt-4 space-y-2">
+    <details class="rounded-xl border" style="border-color: var(--lc-border); background-color: var(--lc-surface);">
+      <summary class="cursor-pointer select-none px-4 py-2.5 font-mono text-xs font-semibold" style="color: var(--lc-text-strong);">
+        Preview CKA Mock Exam inline (19 pages · 582 KB)
+      </summary>
+      <div class="border-t p-3" style="border-color: var(--lc-border);">
+        <iframe
+          src="/docs/cka/cka-exam-simulation.pdf#view=FitH"
+          title="CKA Mock Exam Simulation PDF"
+          class="h-[620px] w-full rounded-lg border"
+          style="border-color: var(--lc-border); background-color: #ffffff;"
+          loading="lazy"
+        />
+      </div>
+    </details>
+    <details class="rounded-xl border" style="border-color: var(--lc-border); background-color: var(--lc-surface);">
+      <summary class="cursor-pointer select-none px-4 py-2.5 font-mono text-xs font-semibold" style="color: var(--lc-text-strong);">
+        Preview CKA Mock Exam Solutions inline (33 pages · 355 KB)
+      </summary>
+      <div class="border-t p-3" style="border-color: var(--lc-border);">
+        <iframe
+          src="/docs/cka/cka-exam-simulation-sol.pdf#view=FitH"
+          title="CKA Mock Exam Solutions PDF"
+          class="h-[620px] w-full rounded-lg border"
+          style="border-color: var(--lc-border); background-color: #ffffff;"
+          loading="lazy"
+        />
+      </div>
+    </details>
+  </div>
+</div>
+
+### Supplemental Kubernetes Exercises & Samples
+
+- [`masalinas/poc-training-k8s-samples`](https://github.com/masalinas/poc-training-k8s-samples) — Additional standalone Kubernetes manifests and practice exercises complementing the workbook and rapid labs.
+
+---
+
+## 3. Production Clusters & Observability
+
+### Bootstrapping a Kubernetes Cluster with `kubeadm`
+
+Repository: [`masalinas/poc-training-k8s-cluster-kubeadm`](https://github.com/masalinas/poc-training-k8s-cluster-kubeadm) — End-to-end guide to provisioning a multi-node Kubernetes cluster from scratch using `kubeadm`.
+
+<div
+  class="not-prose my-6 rounded-2xl border p-5 sm:p-6"
+  style="border-color: var(--lc-liquid-border); background: linear-gradient(135deg, var(--lc-liquid-soft), var(--lc-bg-elevated));"
+>
+  <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+    <div>
+      <span class="font-mono text-[11px] font-semibold uppercase tracking-wider" style="color: var(--lc-liquid);">
+        Pillar 3 · Cluster Bootstrapping
+      </span>
+      <h4 class="mt-1 text-lg font-bold" style="color: var(--lc-text-strong);">
+        Kubernetes Cluster Deployment with kubeadm
+      </h4>
+    </div>
+    <span class="font-mono text-xs" style="color: var(--lc-text-muted);">
+      58 pages · 4.7 MB
+    </span>
+  </div>
+  <div class="flex flex-wrap items-center gap-2.5">
+    <a
+      href="/docs/cka/k8s-cluster-kubeadm.pdf"
+      target="_blank"
+      rel="noopener noreferrer"
+      class="inline-flex items-center justify-center rounded-lg border px-4 py-2 font-mono text-xs font-semibold transition-opacity hover:opacity-90"
+      style="border-color: var(--lc-liquid); background-color: var(--lc-liquid); color: var(--lc-bg);"
+    >
+      Open kubeadm Guide PDF &#8599;
+    </a>
+    <a
+      href="/docs/cka/k8s-cluster-kubeadm.pdf"
+      download="k8s-cluster-kubeadm.pdf"
+      class="inline-flex items-center justify-center rounded-lg border px-4 py-2 font-mono text-xs font-medium"
+      style="border-color: var(--lc-border-strong); background-color: var(--lc-surface); color: var(--lc-text-strong);"
+    >
+      Download PDF
+    </a>
+    <a
+      href="https://github.com/masalinas/poc-training-k8s-cluster-kubeadm"
+      target="_blank"
+      rel="noopener noreferrer"
+      class="font-mono text-xs font-medium hover:underline"
+      style="color: var(--lc-liquid);"
+    >
+      GitHub Repo &#8599;
+    </a>
+  </div>
+  <details class="mt-4 rounded-xl border" style="border-color: var(--lc-border); background-color: var(--lc-surface);">
+    <summary class="cursor-pointer select-none px-4 py-2.5 font-mono text-xs font-semibold" style="color: var(--lc-text-strong);">
+      Preview kubeadm Cluster Guide inline (58 pages · 4.7 MB)
+    </summary>
+    <div class="border-t p-3" style="border-color: var(--lc-border);">
+      <iframe
+        src="/docs/cka/k8s-cluster-kubeadm.pdf#view=FitH"
+        title="Kubernetes Cluster kubeadm Guide PDF"
+        class="h-[640px] w-full rounded-lg border"
+        style="border-color: var(--lc-border); background-color: #ffffff;"
+        loading="lazy"
+      />
+    </div>
+  </details>
+</div>
+
+### Observability, PostgreSQL & MongoDB StatefulSet Clusters
+
+<div
+  class="not-prose my-6 rounded-2xl border p-5 sm:p-6"
+  style="border-color: var(--lc-liquid-border); background: linear-gradient(135deg, var(--lc-liquid-soft), var(--lc-bg-elevated));"
+>
+  <div class="mb-4">
+    <span class="font-mono text-[11px] font-semibold uppercase tracking-wider" style="color: var(--lc-liquid);">
+      Pillar 3 · Observability &amp; Stateful Databases
+    </span>
+    <h4 class="mt-1 text-lg font-bold" style="color: var(--lc-text-strong);">
+      Kubernetes Observability, PostgreSQL &amp; MongoDB Practical Guides
+    </h4>
+  </div>
+
+  <div class="grid gap-4 sm:grid-cols-3">
+    <div class="rounded-xl border p-4" style="border-color: var(--lc-border); background-color: var(--lc-surface);">
+      <div class="mb-1 font-mono text-[11px] font-semibold uppercase tracking-wider" style="color: var(--lc-text-muted);">
+        Observability · 13 pages · 845 KB
+      </div>
+      <p class="mb-3 text-xs leading-relaxed" style="color: var(--lc-text-muted);">
+        Metrics, logging, and observability operations on Kubernetes.
+      </p>
+      <div class="flex flex-wrap gap-2">
+        <a
+          href="/docs/cka/k8s-observabilidad.pdf"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center justify-center rounded-lg border px-3 py-1.5 font-mono text-xs font-semibold transition-opacity hover:opacity-90"
+          style="border-color: var(--lc-liquid); background-color: var(--lc-liquid); color: var(--lc-bg);"
+        >
+          Open &#8599;
+        </a>
+        <a
+          href="/docs/cka/k8s-observabilidad.pdf"
+          download="k8s-observabilidad.pdf"
+          class="inline-flex items-center justify-center rounded-lg border px-3 py-1.5 font-mono text-xs font-medium"
+          style="border-color: var(--lc-border-strong); background-color: var(--lc-bg-elevated); color: var(--lc-text-strong);"
+        >
+          Download
+        </a>
+        <a
+          href="https://github.com/masalinas/poc-training-k8s-observability"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center font-mono text-[11px] font-medium hover:underline"
+          style="color: var(--lc-liquid);"
+        >
+          Repo &#8599;
+        </a>
+      </div>
+    </div>
+
+    <div class="rounded-xl border p-4" style="border-color: var(--lc-border); background-color: var(--lc-surface);">
+      <div class="mb-1 font-mono text-[11px] font-semibold uppercase tracking-wider" style="color: var(--lc-text-muted);">
+        PostgreSQL · 13 pages · 482 KB
+      </div>
+      <p class="mb-3 text-xs leading-relaxed" style="color: var(--lc-text-muted);">
+        Deploying resilient PostgreSQL StatefulSet clusters on Kubernetes.
+      </p>
+      <div class="flex flex-wrap gap-2">
+        <a
+          href="/docs/cka/k8s-postgresql-statefulset.pdf"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center justify-center rounded-lg border px-3 py-1.5 font-mono text-xs font-semibold transition-opacity hover:opacity-90"
+          style="border-color: var(--lc-liquid); background-color: var(--lc-liquid); color: var(--lc-bg);"
+        >
+          Open &#8599;
+        </a>
+        <a
+          href="/docs/cka/k8s-postgresql-statefulset.pdf"
+          download="k8s-postgresql-statefulset.pdf"
+          class="inline-flex items-center justify-center rounded-lg border px-3 py-1.5 font-mono text-xs font-medium"
+          style="border-color: var(--lc-border-strong); background-color: var(--lc-bg-elevated); color: var(--lc-text-strong);"
+        >
+          Download
+        </a>
+        <a
+          href="https://github.com/masalinas/poc-training-k8s-cluster-postgresql"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center font-mono text-[11px] font-medium hover:underline"
+          style="color: var(--lc-liquid);"
+        >
+          Repo &#8599;
+        </a>
+      </div>
+    </div>
+
+    <div class="rounded-xl border p-4" style="border-color: var(--lc-border); background-color: var(--lc-surface);">
+      <div class="mb-1 font-mono text-[11px] font-semibold uppercase tracking-wider" style="color: var(--lc-text-muted);">
+        MongoDB · 22 pages · 1.0 MB
+      </div>
+      <p class="mb-3 text-xs leading-relaxed" style="color: var(--lc-text-muted);">
+        Deploying MongoDB StatefulSet replica clusters on Kubernetes.
+      </p>
+      <div class="flex flex-wrap gap-2">
+        <a
+          href="/docs/cka/k8s-mongodb-statefulset.pdf"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center justify-center rounded-lg border px-3 py-1.5 font-mono text-xs font-semibold transition-opacity hover:opacity-90"
+          style="border-color: var(--lc-liquid); background-color: var(--lc-liquid); color: var(--lc-bg);"
+        >
+          Open &#8599;
+        </a>
+        <a
+          href="/docs/cka/k8s-mongodb-statefulset.pdf"
+          download="k8s-mongodb-statefulset.pdf"
+          class="inline-flex items-center justify-center rounded-lg border px-3 py-1.5 font-mono text-xs font-medium"
+          style="border-color: var(--lc-border-strong); background-color: var(--lc-bg-elevated); color: var(--lc-text-strong);"
+        >
+          Download
+        </a>
+        <a
+          href="https://github.com/masalinas/poc-training-k8s-cluster-mongo"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center font-mono text-[11px] font-medium hover:underline"
+          style="color: var(--lc-liquid);"
+        >
+          Repo &#8599;
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <div class="mt-4 space-y-2">
+    <details class="rounded-xl border" style="border-color: var(--lc-border); background-color: var(--lc-surface);">
+      <summary class="cursor-pointer select-none px-4 py-2.5 font-mono text-xs font-semibold" style="color: var(--lc-text-strong);">
+        Preview Kubernetes Observability Guide inline (13 pages · 845 KB)
+      </summary>
+      <div class="border-t p-3" style="border-color: var(--lc-border);">
+        <iframe
+          src="/docs/cka/k8s-observabilidad.pdf#view=FitH"
+          title="Kubernetes Observability Guide PDF"
+          class="h-[620px] w-full rounded-lg border"
+          style="border-color: var(--lc-border); background-color: #ffffff;"
+          loading="lazy"
+        />
+      </div>
+    </details>
+    <details class="rounded-xl border" style="border-color: var(--lc-border); background-color: var(--lc-surface);">
+      <summary class="cursor-pointer select-none px-4 py-2.5 font-mono text-xs font-semibold" style="color: var(--lc-text-strong);">
+        Preview PostgreSQL StatefulSet Guide inline (13 pages · 482 KB)
+      </summary>
+      <div class="border-t p-3" style="border-color: var(--lc-border);">
+        <iframe
+          src="/docs/cka/k8s-postgresql-statefulset.pdf#view=FitH"
+          title="PostgreSQL StatefulSet Guide PDF"
+          class="h-[620px] w-full rounded-lg border"
+          style="border-color: var(--lc-border); background-color: #ffffff;"
+          loading="lazy"
+        />
+      </div>
+    </details>
+    <details class="rounded-xl border" style="border-color: var(--lc-border); background-color: var(--lc-surface);">
+      <summary class="cursor-pointer select-none px-4 py-2.5 font-mono text-xs font-semibold" style="color: var(--lc-text-strong);">
+        Preview MongoDB StatefulSet Guide inline (22 pages · 1.0 MB)
+      </summary>
+      <div class="border-t p-3" style="border-color: var(--lc-border);">
+        <iframe
+          src="/docs/cka/k8s-mongodb-statefulset.pdf#view=FitH"
+          title="MongoDB StatefulSet Guide PDF"
+          class="h-[620px] w-full rounded-lg border"
+          style="border-color: var(--lc-border); background-color: #ffffff;"
+          loading="lazy"
+        />
+      </div>
+    </details>
+  </div>
+</div>
+
+---
+
+## 4. Operations & Diagnostics Tooling
+
+Dedicated installation and operational usage guides for day-2 Kubernetes cluster management:
+
+- **Headlamp (Web UI)** — [`masalinas/doc-k8s-headlamp`](https://github.com/masalinas/doc-k8s-headlamp): How to deploy, configure RBAC tokens, and operate Headlamp as a modern Kubernetes web dashboard.
+- **k9s (Terminal UI)** — [`masalinas/doc-k8s-k9s`](https://github.com/masalinas/doc-k8s-k9s): Installing and navigating Kubernetes clusters at high speed from the terminal with `k9s`.
+- **Popeye (Cluster Sanitizer)** — [`masalinas/doc-k8s-popeye`](https://github.com/masalinas/doc-k8s-popeye): Installing and running `popeye` to audit live clusters for misconfigurations, stale resources, and security hygiene issues.
