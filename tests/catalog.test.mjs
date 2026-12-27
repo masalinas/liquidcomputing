@@ -6,6 +6,7 @@ import {
   getConnectedSubgraph,
   getEntryRepositories,
   normalizeDocRoute,
+  paginateItems,
   resolveDocTopics,
   slugifyTopic,
 } from '../src/lib/catalog-core.ts';
@@ -529,4 +530,39 @@ test('multi-repo product preserves websiteUrl and repositories metadata', () => 
   assert.ok(veradoc);
   assert.equal(veradoc.websiteUrl, 'https://veradoc.ai');
   assert.equal(getEntryRepositories(veradoc).length, 4);
+});
+
+test('paginateItems slices pages, handles partial last page, empty lists, and clamps out-of-range pages', () => {
+  const data = Array.from({ length: 12 }, (_, idx) => `item-${idx + 1}`);
+
+  const page1 = paginateItems(data, 1, 5);
+  assert.deepEqual(page1.items, ['item-1', 'item-2', 'item-3', 'item-4', 'item-5']);
+  assert.equal(page1.page, 1);
+  assert.equal(page1.totalPages, 3);
+  assert.equal(page1.startIndex, 1);
+  assert.equal(page1.endIndex, 5);
+
+  const page3 = paginateItems(data, 3, 5);
+  assert.deepEqual(page3.items, ['item-11', 'item-12']);
+  assert.equal(page3.page, 3);
+  assert.equal(page3.startIndex, 11);
+  assert.equal(page3.endIndex, 12);
+
+  // Out-of-range clamping
+  const clampedHigh = paginateItems(data, 99, 5);
+  assert.equal(clampedHigh.page, 3);
+  assert.deepEqual(clampedHigh.items, ['item-11', 'item-12']);
+
+  const clampedLow = paginateItems(data, 0, 5);
+  assert.equal(clampedLow.page, 1);
+  assert.deepEqual(clampedLow.items, ['item-1', 'item-2', 'item-3', 'item-4', 'item-5']);
+
+  // Empty list
+  const empty = paginateItems([], 2, 5);
+  assert.deepEqual(empty.items, []);
+  assert.equal(empty.page, 1);
+  assert.equal(empty.totalPages, 1);
+  assert.equal(empty.totalItems, 0);
+  assert.equal(empty.startIndex, 0);
+  assert.equal(empty.endIndex, 0);
 });

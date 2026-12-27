@@ -1,12 +1,16 @@
+import { useEffect, useState } from 'react';
 import {
   filterLabIndexItems,
   getEntryRepositories,
+  paginateItems,
   PHASE_META,
   type DocSummary,
   type LabEntry,
   type LabIndexFilter,
   type LabPhase,
 } from '../lib/catalog-core';
+
+const PAGE_SIZE = 5;
 
 interface LabIndexProps {
   entries: LabEntry[];
@@ -41,6 +45,12 @@ export default function LabIndex({
   onTopicChange,
   onReset,
 }: LabIndexProps) {
+  const [currentPage, setCurrentPage] = useState(1);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [selectedPhase, selectedTopic]);
+
   const filtered = filterLabIndexItems(
     entries,
     docs,
@@ -49,6 +59,8 @@ export default function LabIndex({
     selectedTopic,
   );
   const totalCount = entries.length + docs.length;
+  const paginated = paginateItems(filtered, currentPage, PAGE_SIZE);
+  const pageNumbers = Array.from({ length: paginated.totalPages }, (_, i) => i + 1);
 
   const hasActiveFilters = selectedPhase !== 'all' || selectedTopic !== 'all';
 
@@ -68,8 +80,25 @@ export default function LabIndex({
         </div>
 
         <div className="font-mono text-xs" style={{ color: 'var(--lc-text-muted)' }} aria-live="polite">
-          Showing <strong style={{ color: 'var(--lc-text-strong)' }}>{filtered.length}</strong> of{' '}
-          {totalCount} items
+          {filtered.length === 0 ? (
+            <>
+              Showing <strong style={{ color: 'var(--lc-text-strong)' }}>0</strong> of {totalCount} items
+            </>
+          ) : paginated.totalPages > 1 ? (
+            <>
+              Showing{' '}
+              <strong style={{ color: 'var(--lc-text-strong)' }}>
+                {paginated.startIndex}&ndash;{paginated.endIndex}
+              </strong>{' '}
+              of <strong style={{ color: 'var(--lc-text-strong)' }}>{filtered.length}</strong> items
+              {hasActiveFilters ? ` (${totalCount} total)` : ''}
+            </>
+          ) : (
+            <>
+              Showing <strong style={{ color: 'var(--lc-text-strong)' }}>{filtered.length}</strong> of{' '}
+              {totalCount} items
+            </>
+          )}
         </div>
       </div>
 
@@ -217,7 +246,7 @@ export default function LabIndex({
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((item) => {
+                {paginated.items.map((item) => {
                   if (item.kind === 'doc') {
                     const { doc, topics: docTopics, parentEntry } = item;
                     return (
@@ -455,6 +484,82 @@ export default function LabIndex({
               </tbody>
             </table>
           </div>
+
+          {paginated.totalPages > 1 && (
+            <div
+              className="flex flex-col gap-3 border-t px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+              style={{
+                borderColor: 'var(--lc-border)',
+                backgroundColor: 'var(--lc-surface)',
+              }}
+            >
+              <span className="font-mono text-xs" style={{ color: 'var(--lc-text-muted)' }}>
+                Page <strong style={{ color: 'var(--lc-text-strong)' }}>{paginated.page}</strong> of{' '}
+                <strong style={{ color: 'var(--lc-text-strong)' }}>{paginated.totalPages}</strong>
+              </span>
+
+              <nav
+                aria-label="Catalog pagination"
+                className="flex flex-wrap items-center gap-1.5"
+              >
+                <button
+                  type="button"
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  disabled={paginated.page <= 1}
+                  className="rounded-lg border px-2.5 py-1 font-mono text-xs font-medium transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-45"
+                  style={{
+                    borderColor: 'var(--lc-border-strong)',
+                    backgroundColor: 'var(--lc-bg-elevated)',
+                    color: 'var(--lc-text-strong)',
+                  }}
+                >
+                  &larr; Prev
+                </button>
+
+                {pageNumbers.map((pageNum) => {
+                  const isCurrent = pageNum === paginated.page;
+                  return (
+                    <button
+                      key={pageNum}
+                      type="button"
+                      onClick={() => setCurrentPage(pageNum)}
+                      aria-current={isCurrent ? 'page' : undefined}
+                      className="min-w-[2rem] rounded-lg border px-2.5 py-1 font-mono text-xs font-semibold transition-colors cursor-pointer"
+                      style={
+                        isCurrent
+                          ? {
+                              borderColor: 'var(--lc-liquid)',
+                              backgroundColor: 'var(--lc-liquid-soft)',
+                              color: 'var(--lc-text-strong)',
+                            }
+                          : {
+                              borderColor: 'var(--lc-border)',
+                              backgroundColor: 'var(--lc-bg-elevated)',
+                              color: 'var(--lc-text-muted)',
+                            }
+                      }
+                    >
+                      {pageNum}
+                    </button>
+                  );
+                })}
+
+                <button
+                  type="button"
+                  onClick={() => setCurrentPage((p) => Math.min(paginated.totalPages, p + 1))}
+                  disabled={paginated.page >= paginated.totalPages}
+                  className="rounded-lg border px-2.5 py-1 font-mono text-xs font-medium transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-45"
+                  style={{
+                    borderColor: 'var(--lc-border-strong)',
+                    backgroundColor: 'var(--lc-bg-elevated)',
+                    color: 'var(--lc-text-strong)',
+                  }}
+                >
+                  Next &rarr;
+                </button>
+              </nav>
+            </div>
+          )}
         </div>
       )}
     </section>
