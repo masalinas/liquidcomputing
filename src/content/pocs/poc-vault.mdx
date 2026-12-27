@@ -1,0 +1,102 @@
+---
+title: "HashiCorp Vault — Agent Auto-Auth, DB Rotation & Dynamic mTLS PoC"
+summary: "Docker-based HashiCorp Vault (Raft storage, Shamir unseal) proof of concept demonstrating three Vault Agent + AppRole automation patterns: KV v2 secret templating, 60-second PostgreSQL Static Role password rotation, and PKI-backed dynamic mTLS certificates for Nginx."
+phase: "liquid"
+topics:
+  - "IAM & Security"
+stack:
+  - "HashiCorp Vault"
+  - "Vault Agent"
+  - "AppRole"
+  - "PKI & mTLS"
+  - "PostgreSQL 16"
+  - "Nginx"
+  - "Docker Compose"
+repoUrl: "https://github.com/masalinas/poc-vault"
+status: "active"
+featured: true
+updatedAt: "2026-12-27"
+---
+
+## The Problem
+
+Managing static `.env` files, long-lived database credentials, and manually renewed TLS certificates across containerized services creates operational friction and widens the blast radius of credential leaks.
+
+**`poc-vault`** demonstrates how a centralized **HashiCorp Vault Server** paired with lightweight **Vault Agent** sidecars eliminates hardcoded secrets across three progressive, real-world patterns — all authenticated via **AppRole** without embedding Vault SDKs inside application code.
+
+## System Architecture
+
+![HashiCorp Vault architecture diagram connecting a central Vault Server to lab nodes running Vault Agent, rotated PostgreSQL secrets, and mTLS-protected web servers](../../assets/pocs/poc-vault/vault_architecture.drawio.png)
+
+## Docker Runtime Topology
+
+The lab stack runs `vault-server` (Raft storage on `:8200`), `vault-pg` (PostgreSQL 16 on `:5432`), `vault-nginx` (mTLS endpoint on `:8443`), and `vault-agent-mtls` side by side on a shared Docker network:
+
+![Portainer stack overview showing running containers vault-server, vault-pg, vault-nginx, and vault-agent-mtls with published ports](../../assets/pocs/poc-vault/docker_services.png)
+
+## Three Vault Agent Use Cases
+
+### 1. KV v2 Secret Templating (`services/vault-agent/kv`)
+
+- Enables the `kv-v2` secrets engine at `secret/` and stores application credentials under `secret/data/mi-app`.
+- Attaches a least-privilege read-only policy (`mi-app-policy`) to an **AppRole** (`mi-app-role`) with scoped TTLs (`secret_id_ttl=24h`, `token_ttl=1h`, `token_max_ttl=4h`).
+- Vault Agent authenticates via `auto_auth`, writes a renewable token sink, and renders `app.env.ctmpl` into `app.env` automatically whenever the secret changes.
+
+### 2. Automated PostgreSQL Static Role Password Rotation (`services/vault-agent/database`)
+
+- Enables the `database` secrets engine with `postgresql-database-plugin` pointing at `vault-pg:5432`.
+- Defines a **Static Role** (`database/static-roles/pg-static-role`) bound to `app_user` with `rotation_period="60s"`.
+- Vault rotates `app_user`'s password inside PostgreSQL every 60 seconds, while Vault Agent reads `database/static-creds/pg-static-role` and re-renders `pg.env` in real time (immediately invalidating the previous password).
+
+#### KV v2 vs. Database Static Role Refresh Behavior
+
+| Behavior | Database Static Role (`database/static-creds/...`) | Simple KV v2 Secret (`secret/data/...`) |
+| :--- | :--- | :--- |
+| **Returns a `ttl`?** | **Yes** — Vault calculates the exact seconds remaining until the next rotation. | **No** — `lease_duration` is `0` (Vault cannot predict manual edits). |
+| **How Vault Agent schedules refreshes** | Sets a timer from the returned `ttl` and re-fetches as soon as it expires. | Falls back to periodic polling via `static_secret_render_interval`. |
+| **Default refresh interval** | Matches the role's `rotation_period` (e.g., `60s` in this lab). | **5 minutes (`5m`)** unless overridden in `template_config`. |
+
+### 3. Dynamic mTLS via PKI Secrets Engine (`services/vault-agent/mtls`)
+
+- Enables the `pki` secrets engine (`max-lease-ttl=8760h`) and generates an internal Root CA (`mi-ca-local.internal`).
+- Creates a PKI role (`pki/roles/nginx-mtls`, `max_ttl=24h`) issuing short-lived server and client certificates for `localhost` and `mi-ca-local.internal`.
+- Vault Agent authenticates via AppRole (`nginx-agent` with `pki/issue/nginx-mtls` create/update permissions) to provision and renew server certificates for **Nginx mTLS (`:8443`)**.
+- Verified end-to-end by issuing a short-lived client certificate (`common_name="client.localhost"`) and calling the mTLS endpoint with `curl`:
+
+```bash
+vault write -format=json pki/issue/nginx-mtls common_name="client.localhost" ttl="24h" > client_cert.json
+jq -r '.data.certificate' client_cert.json > client.crt
+jq -r '.data.private_key' client_cert.json > client.key
+
+curl --cacert ./services/vault-agent/mtls/certs/ca.crt \
+     --cert client.crt \
+     --key client.key \
+     https://localhost:8443
+# mTLS OK! Cliente autenticado: CN=client.localhost
+```
+
+## Vault Web Portal
+
+Both the CLI (`VAULT_ADDR=http://127.0.0.1:8200`) and the built-in Vault UI (`http://localhost:8200`) expose active secret engines, policies, Raft storage status, and access controls:
+
+![HashiCorp Vault v2.2.2 web portal dashboard displaying Raft storage status, active secret engines, and cluster configuration](../../assets/pocs/poc-vault/vault-portal.png)
+
+## Local Quickstart
+
+```bash
+# 1. Start the Vault Server (Raft storage on :8200)
+cd services/vault-server
+docker compose up -d
+
+# 2. Initialize Vault (3 Shamir key shares, threshold 2) and unseal with 2 keys
+docker exec -it vault-server vault operator init -key-shares=3 -key-threshold=2
+docker exec -it vault-server vault operator unseal
+docker exec -it vault-server vault operator unseal
+
+# 3. Authenticate from host CLI
+export VAULT_ADDR='http://127.0.0.1:8200'
+vault login
+vault status
+```
+
+From there, follow the individual step-by-step lab guides inside [`masalinas/poc-vault`](https://github.com/masalinas/poc-vault) for `services/vault-agent/kv`, `services/vault-agent/database`, and `services/vault-agent/mtls`.
