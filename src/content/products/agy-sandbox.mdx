@@ -1,0 +1,95 @@
+---
+title: "agy-sandbox — Hardened Docker Sandbox for Antigravity CLI"
+summary: "Reusable hardened Ubuntu 24.04 Docker image packaging the Antigravity CLI (agy) under a non-root UID 1000 user with --cap-drop=ALL, no-new-privileges, workspace volume isolation, and optional AGY_AUTOCONFIG auto-pilot bootstrapping."
+phase: "solid"
+topics:
+  - "Antigravity CLI"
+  - "AI & Agents"
+stack:
+  - "Antigravity CLI"
+  - "Docker"
+  - "Ubuntu 24.04"
+  - "Bash"
+  - "Python 3"
+  - "Gemini API"
+repoUrl: "https://github.com/masalinas/agy-sandbox"
+status: "stable"
+featured: true
+updatedAt: "2026-12-27"
+---
+
+## The Problem
+
+Running an autonomous coding agent directly on a developer workstation with broad filesystem and shell permissions increases blast radius — especially when experimenting with `--dangerously-skip-permissions` or unattended execution.
+
+**`agy-sandbox`** packages the **Antigravity CLI (`agy`)** inside a hardened, reproducible **Ubuntu 24.04 Docker image** so the agent can only touch the explicitly mounted `/workspace` volume while dropping Linux capabilities and preventing privilege escalation.
+
+## Sandbox Architecture
+
+```mermaid
+flowchart LR
+    Host["Developer Host<br/>Working Directory"] -->|"Bind Mount ($PWD -> /workspace)"| Container["agy-sandbox Container<br/>Ubuntu 24.04 · UID 1000 (agent)"]
+    Container -->|"--cap-drop=ALL<br/>no-new-privileges"| Entry["entrypoint.sh<br/>AGY_AUTOCONFIG"]
+    Entry --> CLI["Antigravity CLI (agy)<br/>/usr/local/bin/agy"]
+    CLI -->|"Interactive OAuth OR<br/>GEMINI_API_KEY"| Model["Gemini Models"]
+```
+
+## Security & Image Hardening Highlights
+
+- **Non-root Execution (`UID 1000`):** Replaces Ubuntu 24.04's default `ubuntu` user with a dedicated `agent` user (`UID 1000`) so files created inside `/workspace` preserve clean host ownership.
+- **Zero Linux Capabilities:** Designed to run with `--cap-drop=ALL --security-opt no-new-privileges`, confining the agent strictly to its container boundary and mounted volume.
+- **Minimal Tooling Surface:** Ships only the core utilities a coding agent needs (`ca-certificates`, `curl`, `git`, `ripgrep`, `less`, `python3`, `python3-pip`), verifies `agy --version` at build time, and links the binary to `/usr/local/bin/agy`.
+- **Optional Zero-Prompt Bootstrapping (`entrypoint.sh`):** When `AGY_AUTOCONFIG=true` is set, `entrypoint.sh` seeds `~/.gemini/antigravity-cli/settings.json` (dark scheme, Gemini provider, `/workspace` trusted) and `cache/onboarding.json` without overwriting existing mounted config files.
+
+## Execution Modes
+
+### 1. Build the Image
+
+```bash
+docker build -t agy-sandbox .
+```
+
+### 2. Interactive Mode (Google OAuth)
+
+Prompts for theme, onboarding, and interactive browser OAuth sign-in against your Google account while restricting filesystem access to `$PWD`:
+
+```bash
+mkdir -p poc-greeting && cd poc-greeting
+
+docker run --rm -it \
+  --cap-drop=ALL --security-opt no-new-privileges \
+  -v "$PWD":/workspace \
+  agy-sandbox agy --dangerously-skip-permissions
+```
+
+### 3. Auto-Pilot Mode (`AGY_AUTOCONFIG` + `GEMINI_API_KEY`)
+
+Skips interactive first-run prompts for repeatable workshops, demos, and automated environments:
+
+```bash
+docker run --rm -it \
+  --cap-drop=ALL --security-opt no-new-privileges \
+  -e AGY_AUTOCONFIG=true \
+  -e GEMINI_API_KEY="<GEMINI_API_KEY>" \
+  -v "$PWD":/workspace \
+  agy-sandbox agy --dangerously-skip-permissions
+```
+
+> **Billing note:** In auto-pilot mode, per-token usage with `GEMINI_API_KEY` is billed through the Gemini API (Google AI Studio or Google Cloud billing), separately from an interactive Google AI subscription.
+
+## Example Walkthrough: Generating a FastAPI Service
+
+Once inside `/workspace`, prompting `agy` to scaffold a FastAPI greeting project (`pyproject.toml`, `main.py`, `README.md`) writes all files directly into the mounted host directory, where they can be verified locally:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -e .
+uvicorn main:app --host 0.0.0.0 --port 8001
+# Swagger UI: http://localhost:8001/docs
+```
+
+## Related Antigravity CLI PoCs
+
+- **[poc-agy-sandbox](/pocs/poc-agy-sandbox):** Builds directly on the `agy-sandbox` image to demonstrate least-privilege PostgreSQL 16 access (`agent_ro` read-only role) over an isolated Docker network.
+- **[poc-agy-jenkins](/pocs/poc-agy-jenkins):** Demonstrates running Antigravity CLI inside a Jenkins Declarative Pipeline as an automated spec-driven code-review quality gate.

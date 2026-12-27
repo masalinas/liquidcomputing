@@ -1,0 +1,84 @@
+---
+title: "poc-agy-jenkins — Automated Antigravity CLI Code Review in Jenkins"
+summary: "Jenkins Declarative Pipeline proof of concept integrating Antigravity CLI (agy) with Jenkins Credentials (GEMINI_API_KEY) as an automated spec-driven code-review gate before build and deployment stages."
+phase: "liquid"
+topics:
+  - "Antigravity CLI"
+  - "AI & Agents"
+stack:
+  - "Antigravity CLI"
+  - "Jenkins"
+  - "Docker"
+  - "CI/CD"
+  - "Gemini API"
+repoUrl: "https://github.com/masalinas/poc-agy-jenkins"
+status: "active"
+featured: true
+updatedAt: "2026-12-27"
+---
+
+## The Problem
+
+Traditional CI pipelines validate syntax, linting, and unit tests, but rarely verify whether a pull request still honors architectural boundaries, dependency constraints, or written specifications (`spec.md` / `constitution.md`) before packaging and deployment.
+
+**`poc-agy-jenkins`** demonstrates embedding **Antigravity CLI (`agy`)** directly inside a **Jenkins Declarative Pipeline** stage as an automated, exit-code-driven quality gate powered by the Gemini API.
+
+## CI/CD Quality Gate Flow
+
+```mermaid
+flowchart TD
+    S1["Stage 1: Prepare Environment<br/>Docker node:22-alpine + git"] --> S2["Stage 2: Clone Target Repository<br/>git checkout main"]
+    S2 --> S3["Stage 3: Install Antigravity CLI<br/>Install agy in ephemeral build container"]
+    S3 --> S4["Stage 4: Code Review with agy<br/>GEMINI_API_KEY from Jenkins Credentials<br/>Audit code vs spec.md / constitution.md"]
+    S4 -->|"Exit Code 0 (Pass)"| S5["Stage 5: Build and Deploy<br/>Pipeline succeeds + cleanWs()"]
+    S4 -->|"Exit Code 1 (Violations)"| Fail["Pipeline Aborted<br/>Code Review Gate Failed + cleanWs()"]
+```
+
+## Pipeline Design Highlights
+
+- **Credential Isolation via Jenkins Credentials Manager:** Injects `GEMINI_API_KEY = credentials('gemini-api-key')` into the pipeline environment rather than storing keys in source control.
+- **Ephemeral Docker Agent:** Runs inside an isolated Docker build container (`node:22-alpine`) and cleans up the workspace (`cleanWs()`) in the `post` block after every run.
+- **Specification-Driven Audit Gate:** Prompts `agy` to compare the checked-out codebase against root `spec.md` or `constitution.md` files, checking for untested functions, unauthorized dependencies, and architectural violations — failing the pipeline immediately with exit code `1` if violations are detected or proceeding to build/deploy on exit code `0`.
+
+## Reference Jenkinsfile Pattern
+
+```groovy
+pipeline {
+    agent {
+        docker {
+            image 'node:22-alpine'
+            args '-u root:root'
+        }
+    }
+    environment {
+        GEMINI_API_KEY = credentials('gemini-api-key')
+    }
+    stages {
+        stage('Code Review with agy (Gemini API)') {
+            steps {
+                sh '''
+                agy --model gemini-1.5-pro "Analyze all the source code in the current directory. \
+                Compare the implementation with the technical requirements defined in spec.md or constitution.md. \
+                If you detect missing unit tests, unauthorized dependencies, or architecture violations, \
+                exit with code 1. Otherwise exit with code 0."
+                '''
+            }
+        }
+        stage('Build & Deploy (Simulated)') {
+            steps {
+                echo 'Code passed automated Antigravity CLI validation.'
+            }
+        }
+    }
+    post {
+        always { cleanWs() }
+    }
+}
+```
+
+> **Hardening tip:** For production Jenkins agents, replace the runtime CLI installation stage with a pre-built hardened container image such as **[`agy-sandbox`](/products/agy-sandbox)** running as a non-root user with dropped Linux capabilities.
+
+## Related Antigravity CLI Entries
+
+- **[agy-sandbox (Product)](/products/agy-sandbox):** Reusable hardened Docker image packaging Antigravity CLI (`agy`) for isolated execution.
+- **[poc-agy-sandbox (PoC)](/pocs/poc-agy-sandbox):** Interactive sandboxed `agy-sandbox` demo with least-privilege PostgreSQL 16 access.
