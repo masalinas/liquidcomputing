@@ -93,3 +93,15 @@ The system SHALL serve compiled PDF deliverables referenced by documentation gui
 #### Scenario: Visitor accesses the Kubernetes Administrator (CKA) Training & Labs Suite
 - **WHEN** a visitor navigates to `/docs/training-kubernetes/cka-training-suite`
 - **THEN** the page groups all 13 CKA training repositories across four learning pillars with safe external GitHub links (`rel="noopener noreferrer"`), includes a Mermaid learning-path diagram, and provides direct read/download links and lazy-loaded inline previews for all 13 locally hosted PDF deliverables under `/docs/cka/`
+
+#### Scenario: Visitor accesses the Docker Fundamentals (20H) Training & Labs Suite
+- **WHEN** a visitor navigates to `/docs/training-docker/docker-fundamentals-suite`
+- **THEN** the page links to `masalinas/training-docker-fundamentals` as the primary course repository alongside `masalinas/poc-docker-cloud` and `masalinas/poc-docker-remote`, provides direct read/download links and lazy-loaded inline previews for `/docs/docker/docker-fundamentals-20h.pdf` and `/docs/docker/guia-del-docente.pdf`, and renders locally bundled multi-cloud deployment screenshots
+
+#### Scenario: Visitor accesses the Microsoft SQL Server DBA (20H) & Agentic MCP Lab Suite
+- **WHEN** a visitor navigates to `/docs/training-sqlserver/sql-server-dba-suite`
+- **THEN** the page links to `masalinas/training-sqlserver` as the primary course repository alongside `masalinas/training-sqlserver-warehouse`, provides direct read/download links and lazy-loaded inline previews for all five locally hosted PDF deliverables under `/docs/sqlserver/` (`/docs/sqlserver/sql-server-dba-20h.pdf`, `/docs/sqlserver/sql-server-dba-syllabus.pdf`, `/docs/sqlserver/sql-server-dmvs-cheatsheet-summary.pdf`, `/docs/sqlserver/sql-server-dmvs-cheatsheet-detail.pdf`, and `/docs/sqlserver/sql-server-versions-overview.pdf`), renders the locally bundled VirtualBox NAT port-forwarding screenshot, and sanitizes all SQL Server credentials in configuration snippets
+
+#### Scenario: Visitor accesses the Advanced Analytics & Cognitive Intelligence (15H) Training Guide
+- **WHEN** a visitor navigates to `/docs/training-cognitive-analytics/advanced-analytics-cognitive-ai`
+- **THEN** the page links to `masalinas/training-analisis-cognitivo` as the backing course repository, renders a Mermaid 15-hour curriculum roadmap across Modules 0–6, details the five hands-on Python labs and EU AI Act capstone, and provides direct read/download links and a lazy-loaded inline preview for `/docs/cognitive-analytics/advanced-analytics-cognitive-ai-15h.pdf`

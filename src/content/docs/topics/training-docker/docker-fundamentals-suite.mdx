@@ -1,0 +1,290 @@
+---
+title: "Docker Fundamentals (20H) — Complete Training & Labs Suite"
+summary: "Unified 20-hour Docker Fundamentals curriculum grouping the flagship 81-slide deck and instructor teaching guide (PDFs) with hands-on multi-cloud container deployments (AWS ECS, Azure ACI/ACA, GCP Cloud Run) and remote Docker Host CLI administration."
+docKind: "topic"
+topic: "Training & Docker"
+topics:
+  - "Training & Docker"
+repoUrl: "https://github.com/masalinas/training-docker-fundamentals"
+order: 1
+updatedAt: "2026-12-27"
+---
+
+## Overview & 4-Day Curriculum Roadmap
+
+This Field Manual hub brings together the three repositories that form the **Docker Fundamentals (20 Hours — 4 Days × 5 Hours)** course: the flagship slide deck and instructor teaching guide ([`training-docker-fundamentals`](https://github.com/masalinas/training-docker-fundamentals)), paired with two hands-on companion labs covering multi-cloud container deployments ([`poc-docker-cloud`](https://github.com/masalinas/poc-docker-cloud)) and remote Docker Host CLI administration ([`poc-docker-remote`](https://github.com/masalinas/poc-docker-remote)).
+
+```mermaid
+flowchart TD
+    D1["Day 1: Core Engine and Images<br/>dockerd - containerd - runc - Namespaces - Cgroups - OCI Dockerfile"]
+    D2["Day 2: Networking and Persistence<br/>bridge - host - overlay - macvlan - Overlay2 - Volumes - Bind Mounts"]
+    D3["Day 3: Multi-Cloud Containers<br/>AWS ECS Express Gateway - Azure ACI and Container Apps - GCP Cloud Run"]
+    D4["Day 4: Orchestration and Operations<br/>Swarm vs Kubernetes vs Nomad - Remote Docker Host CLI Patterns"]
+
+    D1 --> D2
+    D2 --> D3
+    D3 --> D4
+```
+
+## Course Repositories
+
+| Role | Repository | Scope | Hosted Assets |
+| :--- | :--- | :--- | :--- |
+| **Core Course (Primary)** | [`masalinas/training-docker-fundamentals`](https://github.com/masalinas/training-docker-fundamentals) | 81-slide technical deck (`.pptx`/`.pdf`) and complete instructor teaching guide | 2 PDFs (Slides + Teaching Guide) |
+| **Multi-Cloud Lab** | [`masalinas/poc-docker-cloud`](https://github.com/masalinas/poc-docker-cloud) | Deploying containers across **AWS**, **Azure**, and **Google Cloud** | 6 optimized cloud screenshots |
+| **Remote Host Lab** | [`masalinas/poc-docker-remote`](https://github.com/masalinas/poc-docker-remote) | Executing Docker CLI commands against a remote Docker Host via SSH, TCP `:2375`, and socket proxy | Lab recipes & security tradeoffs |
+
+---
+
+## 1. Course Presentation & Instructor Teaching Guide
+
+Repository: [`masalinas/training-docker-fundamentals`](https://github.com/masalinas/training-docker-fundamentals) — Built with a modular Node.js (`pptxgenjs` + `react-icons` + `sharp`) slide compiler and Markdown-to-PDF editorial pipeline, covering 5 modules across 4 days × 5 hours with speaker notes, 5 hands-on labs, troubleshooting matrix, and Cloud Native glossary.
+
+<div
+  class="not-prose my-6 rounded-2xl border p-5 sm:p-6"
+  style="border-color: var(--lc-liquid-border); background: linear-gradient(135deg, var(--lc-liquid-soft), var(--lc-bg-elevated));"
+>
+  <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+    <div>
+      <span class="font-mono text-[11px] font-semibold uppercase tracking-wider" style="color: var(--lc-liquid);">
+        Core Course Deliverables · 20 Hours (4 Days × 5h)
+      </span>
+      <h3 class="mt-1 text-lg font-bold" style="color: var(--lc-text-strong);">
+        Docker Fundamentals — Technical Slide Deck &amp; Teaching Guide (PDF)
+      </h3>
+    </div>
+    <a
+      href="https://github.com/masalinas/training-docker-fundamentals"
+      target="_blank"
+      rel="noopener noreferrer"
+      class="font-mono text-xs font-medium hover:underline"
+      style="color: var(--lc-liquid);"
+    >
+      GitHub Repo &#8599;
+    </a>
+  </div>
+
+  <div class="grid gap-4 sm:grid-cols-2">
+    <div class="rounded-xl border p-4" style="border-color: var(--lc-border); background-color: var(--lc-surface);">
+      <div class="mb-1 font-mono text-[11px] font-semibold uppercase tracking-wider" style="color: var(--lc-text-muted);">
+        Technical Slide Deck · 81 slides · 1.1 MB
+      </div>
+      <p class="mb-3 text-xs leading-relaxed" style="color: var(--lc-text-muted);">
+        16:9 presentation covering OCI engine internals, kernel namespaces/cgroups, Docker networking, storage drivers, multi-cloud containers, and Kubernetes foundations.
+      </p>
+      <div class="flex flex-wrap gap-2">
+        <a
+          href="/docs/docker/docker-fundamentals-20h.pdf"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center justify-center rounded-lg border px-3 py-1.5 font-mono text-xs font-semibold transition-opacity hover:opacity-90"
+          style="border-color: var(--lc-liquid); background-color: var(--lc-liquid); color: var(--lc-bg);"
+        >
+          Open Slides PDF &#8599;
+        </a>
+        <a
+          href="/docs/docker/docker-fundamentals-20h.pdf"
+          download="docker-fundamentals-20h.pdf"
+          class="inline-flex items-center justify-center rounded-lg border px-3 py-1.5 font-mono text-xs font-medium"
+          style="border-color: var(--lc-border-strong); background-color: var(--lc-bg-elevated); color: var(--lc-text-strong);"
+        >
+          Download
+        </a>
+      </div>
+    </div>
+
+    <div class="rounded-xl border p-4" style="border-color: var(--lc-border); background-color: var(--lc-surface);">
+      <div class="mb-1 font-mono text-[11px] font-semibold uppercase tracking-wider" style="color: var(--lc-text-muted);">
+        Instructor Teaching Guide · 384 KB
+      </div>
+      <p class="mb-3 text-xs leading-relaxed" style="color: var(--lc-text-muted);">
+        Slide-by-slide instructor script (slides 1–81), 4-day timing schedule, 5 practical labs with source code, troubleshooting matrix, and glossary (<em>Guía del Docente</em>).
+      </p>
+      <div class="flex flex-wrap gap-2">
+        <a
+          href="/docs/docker/guia-del-docente.pdf"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center justify-center rounded-lg border px-3 py-1.5 font-mono text-xs font-semibold transition-opacity hover:opacity-90"
+          style="border-color: var(--lc-liquid); background-color: var(--lc-liquid); color: var(--lc-bg);"
+        >
+          Open Guide PDF &#8599;
+        </a>
+        <a
+          href="/docs/docker/guia-del-docente.pdf"
+          download="guia-del-docente.pdf"
+          class="inline-flex items-center justify-center rounded-lg border px-3 py-1.5 font-mono text-xs font-medium"
+          style="border-color: var(--lc-border-strong); background-color: var(--lc-bg-elevated); color: var(--lc-text-strong);"
+        >
+          Download
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <div class="mt-4 space-y-2">
+    <details class="rounded-xl border" style="border-color: var(--lc-border); background-color: var(--lc-surface);">
+      <summary class="cursor-pointer select-none px-4 py-2.5 font-mono text-xs font-semibold" style="color: var(--lc-text-strong);">
+        Preview Technical Slide Deck inline (81 slides · 1.1 MB)
+      </summary>
+      <div class="border-t p-3" style="border-color: var(--lc-border);">
+        <iframe
+          src="/docs/docker/docker-fundamentals-20h.pdf#view=FitH"
+          title="Docker Fundamentals 20H Technical Slide Deck PDF"
+          class="h-[640px] w-full rounded-lg border"
+          style="border-color: var(--lc-border); background-color: #ffffff;"
+          loading="lazy"
+        />
+      </div>
+    </details>
+    <details class="rounded-xl border" style="border-color: var(--lc-border); background-color: var(--lc-surface);">
+      <summary class="cursor-pointer select-none px-4 py-2.5 font-mono text-xs font-semibold" style="color: var(--lc-text-strong);">
+        Preview Instructor Teaching Guide inline (384 KB)
+      </summary>
+      <div class="border-t p-3" style="border-color: var(--lc-border);">
+        <iframe
+          src="/docs/docker/guia-del-docente.pdf#view=FitH"
+          title="Docker Fundamentals Instructor Teaching Guide PDF"
+          class="h-[640px] w-full rounded-lg border"
+          style="border-color: var(--lc-border); background-color: #ffffff;"
+          loading="lazy"
+        />
+      </div>
+    </details>
+  </div>
+</div>
+
+---
+
+## 2. Multi-Cloud Container Deployments (`poc-docker-cloud`)
+
+Repository: [`masalinas/poc-docker-cloud`](https://github.com/masalinas/poc-docker-cloud) — Hands-on Day 3 lab deploying managed containers from the CLI across **AWS**, **Microsoft Azure**, and **Google Cloud** without provisioning cluster nodes.
+
+### Amazon Web Services — ECS Express Gateway Service
+
+Provisions an ECS service, ALB, HTTPS listener, security groups, and auto-scaling target in a single CLI command:
+
+```bash
+aws ecs create-express-gateway-service \
+  --service-name hello-express \
+  --execution-role-arn "$EXEC_ROLE" \
+  --infrastructure-role-arn "$INFRA_ROLE" \
+  --primary-container '{"image":"public.ecr.aws/nginx/nginx:latest","containerPort":80}' \
+  --health-check-path "/" \
+  --scaling-target '{"minTaskCount":1,"maxTaskCount":2}' \
+  --monitor-resources
+
+# Teardown
+aws ecs delete-express-gateway-service --service-arn "$SERVICE_ARN"
+```
+
+![Nginx container responding over HTTPS via AWS ECS Express Gateway Service](../../../../assets/docs/training-docker/aws-container.png)
+
+![AWS ECS Console displaying the deployed Express Gateway service, ALB ingress, and scaling status](../../../../assets/docs/training-docker/aws-portal-container.png)
+
+### Microsoft Azure — Container Instances (ACI) & Container Apps (ACA)
+
+Compares single-container **Azure Container Instances (`az container create`)** against managed serverless **Azure Container Apps (`az containerapp up`)**:
+
+```bash
+az group create --name rg-docker-curso --location westeurope
+
+# Option A: Azure Container Instances (ACI)
+az container create \
+  --resource-group rg-docker-curso \
+  --name hello-aci \
+  --location northeurope \
+  --os-type Linux \
+  --image mcr.microsoft.com/azuredocs/aci-helloworld \
+  --dns-name-label hello-aci-training \
+  --ports 80 --cpu 1 --memory 1.5
+
+# Option B: Azure Container Apps (ACA)
+az containerapp up \
+  --resource-group rg-docker-curso \
+  --name hello-app \
+  --location northeurope \
+  --image mcr.microsoft.com/k8se/quickstart:latest \
+  --target-port 80 --ingress external
+
+# Teardown
+az group delete --name rg-docker-curso --yes --no-wait
+```
+
+![Azure Portal resource group view showing provisioned container resources](../../../../assets/docs/training-docker/azure-resource-group.png)
+
+![Azure Container Apps quickstart endpoint running over HTTPS](../../../../assets/docs/training-docker/azure-app-container.png)
+
+### Google Cloud — Cloud Run
+
+Enables required APIs and deploys a scale-to-zero HTTP container with automatic HTTPS ingress:
+
+```bash
+gcloud services enable run.googleapis.com artifactregistry.googleapis.com cloudbuild.googleapis.com
+
+gcloud run deploy hello-run \
+  --image us-docker.pkg.dev/cloudrun/container/hello \
+  --region europe-west1 \
+  --allow-unauthenticated
+
+# Teardown
+gcloud run services delete hello-run --region europe-west1
+```
+
+![Google Cloud Run service responding over HTTPS](../../../../assets/docs/training-docker/gcloud-container.png)
+
+![Google Cloud Console showing the Cloud Run service revisions and public endpoint](../../../../assets/docs/training-docker/gcloud-portal-container.png)
+
+---
+
+## 3. Remote Docker Host CLI Administration (`poc-docker-remote`)
+
+Repository: [`masalinas/poc-docker-remote`](https://github.com/masalinas/poc-docker-remote) — Compares three practical techniques for controlling a remote Docker Engine from a local Docker CLI using `-H`.
+
+| Approach | Command / Setup | Transport Security | Host Config Changes | Best Fit |
+| :--- | :--- | :--- | :--- | :--- |
+| **1. SSH Transport** | `docker -H ssh://USER@HOST ps` | **Encrypted by default** (SSH keys) | None (`ssh-copy-id` only) | Recommended default for remote ops & workshops |
+| **2. Direct TCP Daemon (`:2375`)** | `systemd` override + `/etc/docker/daemon.json` | **Unencrypted (No TLS)** | Edits `docker.service` & `daemon.json` | Isolated lab networks only (pair with TLS/mTLS outside labs) |
+| **3. Socket Proxy Container** | `jarkt/docker-remote-api` mounting `docker.sock` | **Unencrypted (No TLS)** | None (ephemeral container) | Quick temporary lab exposure without touching daemon files |
+
+### Option 1: SSH Connection (Recommended)
+
+```bash
+ssh-copy-id USER_REMOTE@DOCKER_REMOTE_SERVER
+docker -H ssh://USER_REMOTE@DOCKER_REMOTE_SERVER ps
+```
+
+### Option 2: Direct TCP Daemon (`:2375`)
+
+Create a `systemd` drop-in override (`sudo systemctl edit docker.service`) to clear the default `-H` flag:
+
+```ini
+[Service]
+ExecStart=
+ExecStart=/usr/bin/dockerd
+```
+
+Then configure `/etc/docker/daemon.json`, reload, and query over TCP:
+
+```json
+{
+  "hosts": ["unix:///var/run/docker.sock", "tcp://0.0.0.0:2375"]
+}
+```
+
+```bash
+sudo systemctl daemon-reload && sudo systemctl restart docker
+docker -H=<REMOTE_DOCKER_IP>:2375 ps
+```
+
+### Option 3: Docker Socket Proxy Container
+
+```bash
+docker run --name docker-remote-api -d -p 2375:2375 \
+  -v /var/run/docker.sock:/var/run/docker.sock \
+  jarkt/docker-remote-api
+
+docker -H=<REMOTE_DOCKER_IP>:2375 ps
+```
+
+> **Security caution:** Options 2 and 3 expose the Docker daemon API on TCP port `2375` **without TLS authentication**, granting root-equivalent control to anyone able to reach the port. Never expose port `2375` on untrusted networks; use SSH (`ssh://`) or mutually authenticated TLS (`:2376`) outside isolated labs.
