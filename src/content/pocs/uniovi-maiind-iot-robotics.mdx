@@ -1,0 +1,177 @@
+---
+title: "Uniovi MAIIND — End-to-End Industrial IoT & Robotics Telemetry PoC"
+summary: "Four-repository industrial IoT workshop taught in the University of Oviedo MAIIND Master's program — streaming live IMU accelerometer telemetry from ESP32/ESP8266 microcontrollers over MQTT through Node-RED, LoopBack 4, MongoDB, and an Angular 19 real-time dashboard."
+phase: "liquid"
+topics:
+  - "Training & IoT"
+stack:
+  - "ESP32 / ESP8266"
+  - "Arduino"
+  - "Eclipse Mosquitto"
+  - "Node-RED"
+  - "LoopBack 4"
+  - "MongoDB"
+  - "Angular 19"
+  - "PrimeNG"
+  - "Chart.js"
+  - "Docker Compose"
+websiteUrl: "https://maiind.dieecs.com/"
+repositories:
+  - label: "Deployment & Stack"
+    url: "https://github.com/masalinas/uniovi-robotics-workshop-deployment"
+  - label: "ESP32 / ESP8266 Firmware"
+    url: "https://github.com/masalinas/uniovi-robotics-workshop-arduino"
+  - label: "Backend API (LoopBack 4)"
+    url: "https://github.com/masalinas/uniovi-robotics-workshop-backend"
+  - label: "Frontend Dashboard (Angular 19)"
+    url: "https://github.com/masalinas/uniovi-robotics-workshop-frontend"
+status: "stable"
+featured: true
+updatedAt: "2026-12-28"
+---
+
+import { Image } from "astro:assets";
+import iotArchImg from "../../assets/pocs/uniovi-maiind-iot-robotics/iot-architecture.png";
+import esp32WiringImg from "../../assets/pocs/uniovi-maiind-iot-robotics/esp32-adxl345-wiring.png";
+import noderedImg from "../../assets/pocs/uniovi-maiind-iot-robotics/nodered-designer.png";
+import swaggerImg from "../../assets/pocs/uniovi-maiind-iot-robotics/loopback-openapi.png";
+import frontendImg from "../../assets/pocs/uniovi-maiind-iot-robotics/angular-realtime-dashboard.png";
+import iotAiImg from "../../assets/pocs/uniovi-maiind-iot-robotics/iot-ai-future-architecture.png";
+
+## Overview
+
+Built as a hands-on industrial IoT workshop for the **University of Oviedo Master in Industrial Automation and Computer Science ([MAIIND](https://maiind.dieecs.com/))**, this four-repository Proof of Concept implements a complete hardware-to-browser telemetry pipeline:
+
+1. **Edge Hardware (`uniovi-robotics-workshop-arduino`):** ESP32 (WROOM-D) and ESP8266 (Wemos D1 R1) microcontrollers wired to **MPU6050** or **ADXL345** IMU sensors sample 3-axis acceleration (`accX`, `accY`, `accZ`) and publish JSON payloads over Wi-Fi to an MQTT broker (`sensors/T01/data`).
+2. **Containerized Stack (`uniovi-robotics-workshop-deployment`):** A Docker Compose stack (`uniovi` bridge network) orchestrating **Eclipse Mosquitto** (TCP `1883` + WebSockets `9001`), **Node-RED** (`1880`), **LoopBack 4** (`3000`), **MongoDB** (`27017`), and **Angular 19** (`4200`), with optional Portainer inspection (`9443`) and `ngrok` TCP tunneling for WSL2 hosts.
+3. **Backend API (`uniovi-robotics-workshop-backend`):** A TypeScript **LoopBack 4** REST service backed by **MongoDB** (`iotdb`) exposing the `Measure` entity and an interactive OpenAPI 3 Explorer.
+4. **Frontend Dashboard (`uniovi-robotics-workshop-frontend`):** An **Angular 19** + **PrimeNG v19** + **Chart.js** + **`ngx-mqtt`** SPA plotting live accelerometer waveforms over MQTT WebSockets alongside historical queries from the REST API.
+
+## End-to-End Architecture
+
+```mermaid
+flowchart LR
+    Edge["ESP32 / ESP8266<br/>MPU6050 & ADXL345 IMU"] -->|"Wi-Fi MQTT :1883<br/>sensors/T01/data"| Broker["Eclipse Mosquitto<br/>iot-broker (:1883 / :9001 WS)"]
+    Broker -->|"MQTT Subscribe"| Gateway["Node-RED Gateway<br/>iot-gateway (:1880)"]
+    Gateway -->|"HTTP POST /measures"| Backend["LoopBack 4 REST API<br/>iot-backend (:3000)"]
+    Backend --> DB["MongoDB<br/>iot-database (:27017 · iotdb)"]
+    Broker -->|"MQTT over WebSockets :9001"| Frontend["Angular 19 + PrimeNG<br/>iot-frontend (:4200)"]
+    Backend -->|"Historical REST Queries"| Frontend
+```
+
+<figure class="my-6">
+  <Image
+    src={iotArchImg}
+    alt="Uniovi MAIIND end-to-end IoT architecture connecting ESP32/ESP8266 sensors, Mosquitto MQTT broker, Node-RED, LoopBack 4, MongoDB, and Angular 19"
+    class="w-full rounded-xl border"
+    style="border-color: var(--lc-border);"
+  />
+  <figcaption class="mt-2 text-center font-mono text-xs" style="color: var(--lc-text-muted);">
+    Reference IoT workshop architecture diagram across edge, broker, gateway, persistence, and visualization layers. Click to enlarge.
+  </figcaption>
+</figure>
+
+## 1. Edge Firmware & IMU Hardware (`uniovi-robotics-workshop-arduino`)
+
+The firmware repository provides step-by-step board driver setup (CH340 / CP210x), Fritzing schematics (`ESP32_ADXL345.fzz`), and tested Arduino sketches:
+- **ESP32 (WROOM-D) Blink sanity check** (`ESP32/Blink`)
+- **ESP8266 (Wemos D1 R1) + MPU6050 IMU → MQTT** (`ESP8266/MPU6050`)
+- **ESP32 (WROOM-D) + MPU6050 IMU → MQTT** (`ESP32/MPU6050`)
+- **ESP32 (WROOM-D) + ADXL345 IMU → MQTT** (`ESP32/ADXL345`)
+
+<figure class="my-6">
+  <Image
+    src={esp32WiringImg}
+    alt="Breadboard wiring schematic connecting an ESP32 WROOM-D microcontroller to an ADXL345 accelerometer over I2C"
+    class="w-full rounded-xl border"
+    style="border-color: var(--lc-border);"
+  />
+  <figcaption class="mt-2 text-center font-mono text-xs" style="color: var(--lc-text-muted);">
+    ESP32 WROOM-D + ADXL345 breadboard wiring schematic from uniovi-robotics-workshop-arduino. Click to enlarge.
+  </figcaption>
+</figure>
+
+## 2. Containerized Stack & Node-RED Gateway (`uniovi-robotics-workshop-deployment`)
+
+All five services run on a dedicated Docker bridge network (`uniovi`) managed via `docker-compose.yaml` (production build) and `docker-compose.dev.yaml` (development):
+
+| Container | Technology | Exposed Ports | Role |
+| :--- | :--- | :---: | :--- |
+| `iot-broker` | Eclipse Mosquitto | `1883`, `9001` | MQTT broker (TCP for ESP32/ESP8266 + WebSockets for Angular) |
+| `iot-gateway` | Node-RED (custom image) | `1880`, `1885` | Flow-based ingestion, payload normalization, and backend dispatch |
+| `iot-backend` | LoopBack 4 (Node.js 20+) | `3000` | REST API & OpenAPI 3 Explorer for `Measure` persistence |
+| `iot-database` | MongoDB (`iotdb`) | `27017` | Persistent time-series measurement store |
+| `iot-frontend` | Angular 19 + Nginx | `4200` → `80` | Real-time & historical IMU dashboard |
+
+```bash
+# Start full production stack
+docker compose up -d --build
+
+# Publish mock IMU telemetry to verify the MQTT broker & Node-RED flow
+mosquitto_sub -d -h localhost -p 1883 -u <MQTT_USER> -P <MQTT_PASSWORD> -t sensors/T01/data
+mosquitto_pub -d -h localhost -p 1883 -u <MQTT_USER> -P <MQTT_PASSWORD> \
+  -t sensors/T01/data \
+  -m '{"accX": 23.5, "accY": 9.3, "accZ": 10.1}'
+
+# Optional: expose TCP :1883 externally from WSL2 hosts via ngrok
+docker run --name iot-proxy --net=host -it --rm \
+  -e NGROK_AUTHTOKEN=<NGROK_AUTHTOKEN> ngrok/ngrok:latest tcp 1883
+```
+
+<figure class="my-6">
+  <Image
+    src={noderedImg}
+    alt="Node-RED flow designer routing MQTT telemetry from Mosquitto to the LoopBack 4 REST API"
+    class="w-full rounded-xl border"
+    style="border-color: var(--lc-border);"
+  />
+  <figcaption class="mt-2 text-center font-mono text-xs" style="color: var(--lc-text-muted);">
+    Node-RED gateway designer processing incoming MQTT sensor streams on port 1880. Click to enlarge.
+  </figcaption>
+</figure>
+
+## 3. LoopBack 4 Backend & Angular 19 Real-Time Dashboard
+
+- **Backend (`uniovi-robotics-workshop-backend`):** Scaffolded with `@loopback/cli` on Node.js 20+ using `loopback-connector-mongodb` and `dotenv`. Exposes CRUD endpoints for the persisted `Measure` model alongside an interactive OpenAPI Explorer at `http://localhost:3000/explorer`.
+- **Frontend (`uniovi-robotics-workshop-frontend`):** Built with **Angular 19**, **PrimeNG v19**, **Chart.js**, and **`ngx-mqtt`**, subscribing directly to Mosquitto WebSockets (`:9001`) to plot real-time 3-axis accelerometer series while querying LoopBack 4 for historical charts.
+
+<div class="grid gap-6 md:grid-cols-2 my-6">
+  <figure>
+    <Image
+      src={swaggerImg}
+      alt="LoopBack 4 OpenAPI Explorer showing the Measure REST endpoints"
+      class="w-full rounded-xl border"
+      style="border-color: var(--lc-border);"
+    />
+    <figcaption class="mt-2 text-center font-mono text-xs" style="color: var(--lc-text-muted);">
+      LoopBack 4 OpenAPI Explorer (:3000/explorer). Click to enlarge.
+    </figcaption>
+  </figure>
+  <figure>
+    <Image
+      src={frontendImg}
+      alt="Angular 19 and PrimeNG real-time line chart plotting ESP32/ESP8266 accelerometer telemetry"
+      class="w-full rounded-xl border"
+      style="border-color: var(--lc-border);"
+    />
+    <figcaption class="mt-2 text-center font-mono text-xs" style="color: var(--lc-text-muted);">
+      Angular 19 + PrimeNG + Chart.js live telemetry dashboard (:4200). Click to enlarge.
+    </figcaption>
+  </figure>
+</div>
+
+## 4. Future Evolution: Agentic IoT + AI (LLM & MCP)
+
+The workshop concludes with a forward-looking **IoT + AI reference architecture** connecting local LLMs (**Llama**, **DeepSeek**) hosted via **LM Studio** to the IoT dataset and microcontroller command channel through **MCP (Model Context Protocol)** servers and RAG pipelines — enabling natural-language telemetry queries and closed-loop device actuation.
+
+<figure class="my-6">
+  <Image
+    src={iotAiImg}
+    alt="Future IoT plus AI architecture integrating local LLMs via LM Studio and MCP servers with the IoT telemetry stack"
+    class="w-full rounded-xl border"
+    style="border-color: var(--lc-border);"
+  />
+  <figcaption class="mt-2 text-center font-mono text-xs" style="color: var(--lc-text-muted);">
+    Future IoT + AI architecture combining LM Studio, local LLMs, and MCP servers over the workshop stack. Click to enlarge.
+  </figcaption>
+</figure>

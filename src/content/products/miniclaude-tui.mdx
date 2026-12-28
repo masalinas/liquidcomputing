@@ -1,0 +1,133 @@
+---
+title: "MiniClaude TUI — Claude-Code-Style Terminal Chat Agent"
+summary: "Full-screen Python terminal chat agent (TUI) styled after Claude Code — featuring an animated welcome banner, live streaming spinner, persistent history, token-aware /context tracking, and an extensible @register slash-command registry powered by LiteLLM."
+phase: "solid"
+topics:
+  - "AI & Agents"
+stack:
+  - "Python 3.11+"
+  - "LiteLLM"
+  - "prompt_toolkit"
+  - "python-dotenv"
+  - "pyperclip"
+repoUrl: "https://github.com/masalinas/miniclaude-tui"
+status: "stable"
+featured: true
+updatedAt: "2026-12-28"
+---
+
+import { Image } from "astro:assets";
+import tuiImg from "../../assets/products/miniclaude-tui/tui.png";
+
+## Overview
+
+**MiniClaude TUI** (`v1.1.0`) is a lightweight, full-screen Python terminal chat agent designed to deliver the responsiveness and visual craft of Claude Code while remaining completely provider-agnostic through [**LiteLLM**](https://github.com/BerriAI/litellm).
+
+It runs cleanly against direct Anthropic models, OpenRouter, a self-hosted LiteLLM AI Gateway, or local Ollama instances — complete with live token-by-token streaming, reasoning-effort controls, cumulative token telemetry, and a pluggable slash-command registry.
+
+<figure class="my-6">
+  <Image
+    src={tuiImg}
+    alt="MiniClaude TUI full-screen terminal interface with animated welcome banner, live streaming output, and status bar"
+    class="w-full rounded-xl border"
+    style="border-color: var(--lc-border);"
+  />
+  <figcaption class="mt-2 text-center font-mono text-xs" style="color: var(--lc-text-muted);">
+    MiniClaude TUI full-screen session with banner, streaming response pane, and live status bar. Click to enlarge.
+  </figcaption>
+</figure>
+
+## Architecture
+
+```mermaid
+flowchart LR
+    User["Terminal User<br/>prompt_toolkit REPL"] --> CLI["agent/cli.py<br/>Full-Screen Layout & Key Bindings"]
+    CLI -->|"Slash Commands (/)"| Cmd["agent/commands.py<br/>@register Command Registry"]
+    CLI -->|"Prompt & History"| Cfg["agent/config.py<br/>.env Validation & Kwargs"]
+    CLI -->|"Live Spinner & Output"| UI["agent/ui.py<br/>StreamRenderer & Status Bar"]
+    Cfg --> LiteLLM["LiteLLM Router<br/>Streaming Completion API"]
+    LiteLLM --> Providers["Anthropic · OpenRouter<br/>LiteLLM Proxy · Ollama"]
+    Providers -->|"Token Stream & Usage"| UI
+```
+
+## Key Capabilities
+
+- **Full-Screen Terminal UX (`prompt_toolkit`):** Animated welcome banner displaying active model, reasoning effort, and working directory; scrollable output pane; persistent input history; arrow-key editing; and multiline input (`\ + Enter`).
+- **Live Streaming & Turn Telemetry:** Displays an animated spinner (`✻ Loop running ...`) while waiting on the model, streams tokens incrementally, and prints a turn summary footer (`✻ Crunched for 7s`).
+- **Context Window Inspection (`/context`):** Tracks cumulative prompt, completion, and thinking tokens across turns and renders a category breakdown with a visual progress bar.
+- **Fail-Fast Configuration:** Validates `MODEL` and `API_KEY` from `.env` on startup with clear colored diagnostics before launching the session.
+- **Decorator-Based Extensibility (`@register`):** Custom slash commands register in one decorator and immediately appear in `/help` and `Tab` completion.
+
+## Quickstart
+
+```bash
+git clone https://github.com/masalinas/miniclaude-tui.git
+cd miniclaude-tui
+
+python3 -m venv .venv && source .venv/bin/activate
+pip install -e .
+
+cp .env.example .env
+# Edit .env — set MODEL and API_KEY (plus optional API_BASE and EFFORT)
+
+miniclaude-tui
+```
+
+### Configuration (`.env`)
+
+| Variable | Required | Description |
+| :--- | :---: | :--- |
+| `MODEL` | Yes | Model identifier forwarded to LiteLLM (e.g., `claude-sonnet-4-6`) |
+| `API_KEY` | Yes | Provider API key |
+| `EFFORT` | No | Reasoning effort level: `low`, `medium` (default), or `high` |
+| `API_BASE` | No | Custom base URL for OpenRouter, LiteLLM AI Gateway, or local Ollama |
+
+```dotenv
+# OpenRouter
+API_BASE=https://openrouter.ai/api
+API_KEY=<OPENROUTER_API_KEY>
+MODEL=nvidia/nemotron-3-ultra-550b-a55b:free
+
+# LiteLLM AI Gateway
+API_BASE=http://localhost:4000
+API_KEY=<LITE_LLM_API_KEY>
+MODEL=qwen3.6-27b
+
+# Direct Anthropic (no API_BASE required)
+API_KEY=<ANTHROPIC_API_KEY>
+MODEL=claude-sonnet-5
+```
+
+## Commands & Keyboard Shortcuts
+
+| Command | Behavior |
+| :--- | :--- |
+| `/help` | List all registered commands and keyboard shortcuts |
+| `/context` | Display context window token breakdown (prompt, completion, thinking) with progress bar |
+| `/export` | Save conversation transcript to a timestamped `.txt` file (`--exit` / `-e` to quit after export) |
+| `/clear` | Reset conversation history and cumulative token counters |
+| `/exit` | Exit the TUI session |
+
+| Shortcut | Action |
+| :--- | :--- |
+| `Enter` | Submit message |
+| `\ + Enter` | Insert newline (multiline prompt) |
+| `Tab` | Auto-complete slash commands |
+| `Ctrl+C` | Cancel in-flight LLM request (press twice to exit) |
+| `Ctrl+D` | Exit session |
+| `Escape` | Dismiss completion popup and clear partial command |
+
+## Extending with Custom Slash Commands
+
+Register new commands in `agent/commands.py` with the `@register` decorator — they are automatically wired into `/help` and `Tab` auto-completion:
+
+```python
+from agent.commands import register
+
+@register("/my-cmd", "Do something useful.")
+def my_handler(args: str, state: dict) -> bool | None:
+    append = state.get("_append")
+    if append:
+        append(f"\nHello from /my-cmd! Args: {args}\n\n")
+    return None  # Return True to exit the session
+```
