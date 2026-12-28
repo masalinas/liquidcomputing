@@ -1,15 +1,33 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
   <defs>
-    <linearGradient id="lc-grad" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+    <linearGradient id="lc-stroke" x1="14" y1="8" x2="50" y2="58" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#38bdf8" />
       <stop offset="50%" stop-color="#22d3ee" />
       <stop offset="100%" stop-color="#34d399" />
     </linearGradient>
+    <linearGradient id="lc-liquid" x1="14" y1="32" x2="50" y2="57" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.34" />
+      <stop offset="100%" stop-color="#34d399" stop-opacity="0.48" />
+    </linearGradient>
+    <clipPath id="lc-drop-clip">
+      <path d="M32 7.5C32 7.5 50 26.5 50 39.8C50 49.8 41.9 56.5 32 56.5C22.1 56.5 14 49.8 14 39.8C14 26.5 32 7.5 32 7.5Z" />
+    </clipPath>
   </defs>
+
   <rect width="64" height="64" rx="16" fill="#070d19" />
-  <circle cx="19" cy="20" r="4" fill="#38bdf8" opacity="0.65" />
-  <circle cx="27" cy="14" r="2.5" fill="#38bdf8" opacity="0.45" />
-  <path d="M16 36C22 28 30 28 36 36C41 42 47 42 52 36" stroke="url(#lc-grad)" stroke-width="4.5" stroke-linecap="round" />
-  <rect x="40" y="44" width="12" height="12" rx="3" stroke="#34d399" stroke-width="3" fill="#34d399" fill-opacity="0.18" />
-  <path d="M14 48H32" stroke="#22d3ee" stroke-width="3" stroke-linecap="round" opacity="0.6" />
+
+  <g clip-path="url(#lc-drop-clip)">
+    <path d="M12 37.5C18.5 32.8 25.5 32.8 32 37.5C38.5 42.2 45.5 42.2 52 37.5V59H12V37.5Z" fill="url(#lc-liquid)" />
+    <path d="M13 37.5C19 33 25.8 33 32 37.5C38.2 42 45 42 51 37.5" stroke="#22d3ee" stroke-width="2.6" stroke-linecap="round" />
+  </g>
+
+  <path
+    d="M32 7.5C32 7.5 50 26.5 50 39.8C50 49.8 41.9 56.5 32 56.5C22.1 56.5 14 49.8 14 39.8C14 26.5 32 7.5 32 7.5Z"
+    stroke="url(#lc-stroke)"
+    stroke-width="3.4"
+    stroke-linejoin="round"
+  />
+
+  <circle cx="32" cy="23.5" r="3.2" fill="#38bdf8" />
+  <polygon points="32,42 38,47.5 32,53 26,47.5" fill="#34d399" />
 </svg>
