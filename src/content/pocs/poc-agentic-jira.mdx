@@ -1,6 +1,6 @@
 ---
 title: "Agentic Jira & OpenSpec Workflow (poc-agentic-jira)"
-summary: "Agentic Spec-Driven Development PoC connecting OpenSpec planning artifacts, Antigravity CLI (agy), OpenSpecUI, and Atlassian Cloud Jira via the official Atlassian MCP server (mcp-remote) — automating ticket creation, transitions, and progress tracking."
+summary: "End-to-end agentic Spec-Driven Development PoC connecting OpenSpec planning artifacts, Antigravity CLI (agy), OpenSpecUI, Git feature branching, and Atlassian Cloud Jira via the official Atlassian MCP server — from MCP OAuth through FastAPI implementation, spec sync, and automatic ticket completion."
 phase: "liquid"
 topics:
   - "Agents & Jira"
@@ -23,6 +23,7 @@ updatedAt: "2026-12-29"
 ---
 
 import { Image } from "astro:assets";
+import workflowImg from "../../assets/pocs/poc-agentic-jira/openspec-jira-workflow.png";
 import img01 from "../../assets/pocs/poc-agentic-jira/01-mcp-init.png";
 import img02 from "../../assets/pocs/poc-agentic-jira/02-atlassian-workspace.png";
 import img03 from "../../assets/pocs/poc-agentic-jira/03-mcp-permissions.png";
@@ -32,31 +33,32 @@ import img06 from "../../assets/pocs/poc-agentic-jira/06-jira-board-kan4.png";
 import img07 from "../../assets/pocs/poc-agentic-jira/07-jira-detail-kan4.png";
 import img08 from "../../assets/pocs/poc-agentic-jira/08-openspecui-proposal.png";
 import img09 from "../../assets/pocs/poc-agentic-jira/09-openspecui-tasks.png";
+import img10 from "../../assets/pocs/poc-agentic-jira/10-apply-change.png";
+import img11 from "../../assets/pocs/poc-agentic-jira/11-commit-change.png";
+import img12 from "../../assets/pocs/poc-agentic-jira/12-branch-change.png";
+import img13 from "../../assets/pocs/poc-agentic-jira/13-archive-change.png";
+import img14 from "../../assets/pocs/poc-agentic-jira/14-jira-task-done.png";
+import img15 from "../../assets/pocs/poc-agentic-jira/15-jira-task-done-detail.png";
 
 ## Overview
 
-**`poc-agentic-jira`** demonstrates an end-to-end **agentic, Spec-Driven Development (SDD)** loop where an AI coding agent (**Antigravity CLI / `agy`**) plans, implements, and archives software changes with **OpenSpec** while keeping **Atlassian Jira** continuously synchronized through the official **Atlassian MCP (Model Context Protocol)** server.
+**`poc-agentic-jira`** demonstrates an end-to-end **agentic, Spec-Driven Development (SDD)** loop where an AI coding agent (**Antigravity CLI / `agy`**) plans, implements, branches, commits, and archives software changes with **OpenSpec** while keeping **Atlassian Jira** continuously synchronized through the official **Atlassian MCP (Model Context Protocol)** server.
 
-Instead of manually copying requirements into Jira tickets and updating board statuses after coding, the agent enforces Jira governance directly from `openspec/config.yaml` and interacts with Jira via MCP tools (`createJiraIssue`, `addOrEditJiraIssueComment`, issue transitions).
+Instead of manually copying requirements into Jira tickets and updating board statuses after coding, the agent enforces Jira governance directly from `openspec/config.yaml` and interacts with Jira via MCP tools (`createJiraIssue`, `addOrEditJiraIssueComment`, issue transitions) all the way from **Por hacer** → **En curso** → **Finalizado**.
 
-## Agentic Lifecycle
+## Agentic Workflow
 
-```mermaid
-flowchart LR
-    E["Phase 1: Explore<br/>Clarify scope & decisions<br/>(read-only)"]
-    P["Phase 2: Propose / Plan<br/>Create or link Jira Task<br/>Move to In Progress<br/>Generate proposal, specs, design, tasks"]
-    A["Phase 3: Apply<br/>Verify Jira is In Progress<br/>Implement code, tests & checks"]
-    R["Phase 4: Archive<br/>Sync delta specs<br/>Comment summary on Jira<br/>Transition to In Review / Done"]
-
-    E --> P --> A --> R
-```
+<figure class="my-6">
+  <Image src={workflowImg} alt="End-to-end OpenSpec and Jira agentic workflow diagram across Explore, Propose, Apply, and Archive phases" class="w-full rounded-xl border" style="border-color: var(--lc-border);" />
+  <figcaption class="mt-2 text-center font-mono text-xs" style="color: var(--lc-text-muted);">OpenSpec + Atlassian MCP agentic lifecycle from discovery to archived spec and closed Jira ticket. Click to enlarge.</figcaption>
+</figure>
 
 ### Conventions Enforced by `openspec/config.yaml`
 
-- **Ticket-Prefixed Naming:** OpenSpec change directories and Git branches follow `<jira-key>-<short-slug>` in lowercase kebab-case (e.g., `kan-4-fastapi-hello-world`).
+- **Ticket-Prefixed Naming:** OpenSpec change directories and Git branches follow `<jira-key>-<short-slug>` (e.g., change `kan-4-fastapi-hello-world`, branch `KAN-4-fastapi-hello-world`).
 - **Linked Proposals:** Every `proposal.md` starts with the Jira ticket key and URL on the first line, followed by summary, scope, and acceptance criteria.
 - **Pre-Implementation Gate:** Before modifying application code during `/openspec-apply-change`, the agent verifies that the linked Jira issue is already in progress.
-- **Automated Handoff:** Implementation checklists include commenting on the Jira issue with the delivery summary / PR link and transitioning the ticket to review/done on archive.
+- **Automated Delivery & Archive:** Implementation checklists include branching, committing, commenting on the Jira ticket with the summary/compare link, syncing delta specs to `openspec/specs/`, and moving the ticket to **Finalizado** (Done).
 
 ## Atlassian MCP Configuration & Sample Workload (`KAN-4`)
 
@@ -77,7 +79,7 @@ The agent connects to Atlassian Cloud (`https://mcp.atlassian.com/v2/mcp`) throu
 }
 ```
 
-The first end-to-end change tracked in this PoC is **`KAN-4`** (`openspec/changes/kan-4-fastapi-hello-world/`), specifying a structured Python 3.13 + `uv` + FastAPI backend:
+The end-to-end change completed in this PoC is **`KAN-4`** (`kan-4-fastapi-hello-world`, archived to `openspec/changes/archive/2026-12-29-kan-4-fastapi-hello-world/`), delivering a structured Python 3.13 + `uv` + FastAPI backend:
 
 | Endpoint | Response | Description |
 | :--- | :--- | :--- |
@@ -85,19 +87,25 @@ The first end-to-end change tracked in this PoC is **`KAN-4`** (`openspec/change
 | `GET /api/v1/hello` | `200 {"message": "Hello, World!"}` | Versioned default greeting |
 | `GET /api/v1/hello/{name}` | `200 {"message": "Hello, <name>!"}` | Versioned parameterized greeting (`422` on blank/whitespace) |
 
-### Visual Spec Inspection with OpenSpecUI
-
-Run [**OpenSpecUI**](https://github.com/jixoai/openspecui) directly from the repository root to browse proposals, delta specs, designs, and tasks in a local web UI:
+### Useful Commands & OpenSpecUI
 
 ```bash
+# Inspect OpenSpec specs & changes visually in a local web UI
 npx openspecui@latest
 # Or on a custom port:
 npx openspecui@latest . --port 3200
+
+# Run the implemented FastAPI backend and verification suite
+uv sync
+uv run fastapi dev src/app/main.py
+uv run pytest
+uv run ruff check .
+uv run ruff format --check .
 ```
 
 ---
 
-## Step-by-Step Visual Walkthrough (9 Screenshots)
+## Step-by-Step Visual Walkthrough (15 Screenshots)
 
 ### 1. Initializing the Atlassian MCP Server
 Starting `agy` in the OpenSpec-initialized repository triggers initialization of the `atlassian` MCP server.
@@ -169,4 +177,52 @@ OpenSpecUI displays the `tasks.md` implementation checklist ready for `/openspec
 <figure class="my-6">
   <Image src={img09} alt="OpenSpecUI displaying the tasks.md checklist including the final Jira update task" class="w-full rounded-xl border" style="border-color: var(--lc-border);" />
   <figcaption class="mt-2 text-center font-mono text-xs" style="color: var(--lc-text-muted);">Step 9 — OpenSpecUI tasks checklist ready for implementation. Click to enlarge.</figcaption>
+</figure>
+
+### 10. Applying the Change via `/openspec-apply-change`
+Running `/openspec-apply-change` implements the FastAPI scaffold, routes, tests, and quality checks (`ruff`, `pytest`, and `fastapi dev`), then pauses before the Jira/PR task when confirmation or MCP tools are needed.
+
+<figure class="my-6">
+  <Image src={img10} alt="Applying the OpenSpec change in Antigravity CLI with FastAPI, pytest, and ruff verification" class="w-full rounded-xl border" style="border-color: var(--lc-border);" />
+  <figcaption class="mt-2 text-center font-mono text-xs" style="color: var(--lc-text-muted);">Step 10 — Implementing KAN-4 via /openspec-apply-change. Click to enlarge.</figcaption>
+</figure>
+
+### 11. Creating the Branch, Committing, and Updating Jira via MCP
+After restarting the `atlassian` MCP server, the agent creates the `KAN-4-fastapi-hello-world` branch, commits the implementation, comments on `KAN-4` with the summary and compare link, and completes the remaining task.
+
+<figure class="my-6">
+  <Image src={img11} alt="Agent creating the feature branch, committing changes, and commenting on Jira KAN-4 via MCP" class="w-full rounded-xl border" style="border-color: var(--lc-border);" />
+  <figcaption class="mt-2 text-center font-mono text-xs" style="color: var(--lc-text-muted);">Step 11 — Branching, committing, and posting delivery summary to Jira via MCP. Click to enlarge.</figcaption>
+</figure>
+
+### 12. Feature Branch Created Following Naming Convention
+`git branch` confirms the repository is on the new `KAN-4-fastapi-hello-world` branch matching the `<JIRA-KEY>-<short-slug>` convention defined in `openspec/config.yaml`.
+
+<figure class="my-6">
+  <Image src={img12} alt="Terminal output of git branch showing KAN-4-fastapi-hello-world" class="w-full rounded-xl border" style="border-color: var(--lc-border);" />
+  <figcaption class="mt-2 text-center font-mono text-xs" style="color: var(--lc-text-muted);">Step 12 — Feature branch KAN-4-fastapi-hello-world active. Click to enlarge.</figcaption>
+</figure>
+
+### 13. Archiving the Change & Syncing Main Specs
+Archiving the change syncs the `hello-api` delta spec to `openspec/specs/hello-api/spec.md`, validates it with `openspec validate --specs`, moves the change to `openspec/changes/archive/2026-12-29-kan-4-fastapi-hello-world/`, posts a technical summary comment to `KAN-4`, and transitions the ticket to **Finalizado**.
+
+<figure class="my-6">
+  <Image src={img13} alt="Archiving the OpenSpec change, syncing hello-api main spec, and closing KAN-4 in Jira" class="w-full rounded-xl border" style="border-color: var(--lc-border);" />
+  <figcaption class="mt-2 text-center font-mono text-xs" style="color: var(--lc-text-muted);">Step 13 — Archiving change, syncing main specs, and transitioning Jira ticket. Click to enlarge.</figcaption>
+</figure>
+
+### 14. Jira Task Automatically Moved to "Finalizado"
+Back on the Jira board, `KAN-4` (*FastAPI Hello World structured scaffold with uv*) now appears in the **Finalizado** column, completing the end-to-end agentic lifecycle.
+
+<figure class="my-6">
+  <Image src={img14} alt="Jira Kanban board showing KAN-4 automatically moved to the Finalizado column" class="w-full rounded-xl border" style="border-color: var(--lc-border);" />
+  <figcaption class="mt-2 text-center font-mono text-xs" style="color: var(--lc-text-muted);">Step 14 — Jira board showing KAN-4 completed in Finalizado. Click to enlarge.</figcaption>
+</figure>
+
+### 15. Completed Jira Task Detail View
+Opening `KAN-4` confirms the ticket is marked **Finalizado** (**Listo**) with its full scope, acceptance criteria, and agent-posted activity comments.
+
+<figure class="my-6">
+  <Image src={img15} alt="Completed Jira detail view of KAN-4 showing Finalizado status and agent comments" class="w-full rounded-xl border" style="border-color: var(--lc-border);" />
+  <figcaption class="mt-2 text-center font-mono text-xs" style="color: var(--lc-text-muted);">Step 15 — Final detail view of completed Jira ticket KAN-4. Click to enlarge.</figcaption>
 </figure>
