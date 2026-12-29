@@ -1,0 +1,172 @@
+---
+title: "Agentic Jira & OpenSpec Workflow (poc-agentic-jira)"
+summary: "Agentic Spec-Driven Development PoC connecting OpenSpec planning artifacts, Antigravity CLI (agy), OpenSpecUI, and Atlassian Cloud Jira via the official Atlassian MCP server (mcp-remote) — automating ticket creation, transitions, and progress tracking."
+phase: "liquid"
+topics:
+  - "Agents & Jira"
+  - "Antigravity CLI"
+  - "AI & Agents"
+stack:
+  - "Antigravity CLI"
+  - "OpenSpec"
+  - "OpenSpecUI"
+  - "Atlassian MCP"
+  - "Jira"
+  - "Python 3.13"
+  - "uv"
+  - "FastAPI"
+  - "Node.js"
+repoUrl: "https://github.com/masalinas/poc-agentic-jira"
+status: "stable"
+featured: true
+updatedAt: "2026-12-29"
+---
+
+import { Image } from "astro:assets";
+import img01 from "../../assets/pocs/poc-agentic-jira/01-mcp-init.png";
+import img02 from "../../assets/pocs/poc-agentic-jira/02-atlassian-workspace.png";
+import img03 from "../../assets/pocs/poc-agentic-jira/03-mcp-permissions.png";
+import img04 from "../../assets/pocs/poc-agentic-jira/04-oauth-success.png";
+import img05 from "../../assets/pocs/poc-agentic-jira/05-mcp-tools-active.png";
+import img06 from "../../assets/pocs/poc-agentic-jira/06-jira-board-kan4.png";
+import img07 from "../../assets/pocs/poc-agentic-jira/07-jira-detail-kan4.png";
+import img08 from "../../assets/pocs/poc-agentic-jira/08-openspecui-proposal.png";
+import img09 from "../../assets/pocs/poc-agentic-jira/09-openspecui-tasks.png";
+
+## Overview
+
+**`poc-agentic-jira`** demonstrates an end-to-end **agentic, Spec-Driven Development (SDD)** loop where an AI coding agent (**Antigravity CLI / `agy`**) plans, implements, and archives software changes with **OpenSpec** while keeping **Atlassian Jira** continuously synchronized through the official **Atlassian MCP (Model Context Protocol)** server.
+
+Instead of manually copying requirements into Jira tickets and updating board statuses after coding, the agent enforces Jira governance directly from `openspec/config.yaml` and interacts with Jira via MCP tools (`createJiraIssue`, `addOrEditJiraIssueComment`, issue transitions).
+
+## Agentic Lifecycle
+
+```mermaid
+flowchart LR
+    E["Phase 1: Explore<br/>Clarify scope & decisions<br/>(read-only)"]
+    P["Phase 2: Propose / Plan<br/>Create or link Jira Task<br/>Move to In Progress<br/>Generate proposal, specs, design, tasks"]
+    A["Phase 3: Apply<br/>Verify Jira is In Progress<br/>Implement code, tests & checks"]
+    R["Phase 4: Archive<br/>Sync delta specs<br/>Comment summary on Jira<br/>Transition to In Review / Done"]
+
+    E --> P --> A --> R
+```
+
+### Conventions Enforced by `openspec/config.yaml`
+
+- **Ticket-Prefixed Naming:** OpenSpec change directories and Git branches follow `<jira-key>-<short-slug>` in lowercase kebab-case (e.g., `kan-4-fastapi-hello-world`).
+- **Linked Proposals:** Every `proposal.md` starts with the Jira ticket key and URL on the first line, followed by summary, scope, and acceptance criteria.
+- **Pre-Implementation Gate:** Before modifying application code during `/openspec-apply-change`, the agent verifies that the linked Jira issue is already in progress.
+- **Automated Handoff:** Implementation checklists include commenting on the Jira issue with the delivery summary / PR link and transitioning the ticket to review/done on archive.
+
+## Atlassian MCP Configuration & Sample Workload (`KAN-4`)
+
+The agent connects to Atlassian Cloud (`https://mcp.atlassian.com/v2/mcp`) through `mcp-remote` configured in `.agents/mcp_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "atlassian": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://mcp.atlassian.com/v2/mcp"
+      ]
+    }
+  }
+}
+```
+
+The first end-to-end change tracked in this PoC is **`KAN-4`** (`openspec/changes/kan-4-fastapi-hello-world/`), specifying a structured Python 3.13 + `uv` + FastAPI backend:
+
+| Endpoint | Response | Description |
+| :--- | :--- | :--- |
+| `GET /health` | `200 {"status": "ok"}` | Root health check |
+| `GET /api/v1/hello` | `200 {"message": "Hello, World!"}` | Versioned default greeting |
+| `GET /api/v1/hello/{name}` | `200 {"message": "Hello, <name>!"}` | Versioned parameterized greeting (`422` on blank/whitespace) |
+
+### Visual Spec Inspection with OpenSpecUI
+
+Run [**OpenSpecUI**](https://github.com/jixoai/openspecui) directly from the repository root to browse proposals, delta specs, designs, and tasks in a local web UI:
+
+```bash
+npx openspecui@latest
+# Or on a custom port:
+npx openspecui@latest . --port 3200
+```
+
+---
+
+## Step-by-Step Visual Walkthrough (9 Screenshots)
+
+### 1. Initializing the Atlassian MCP Server
+Starting `agy` in the OpenSpec-initialized repository triggers initialization of the `atlassian` MCP server.
+
+<figure class="my-6">
+  <Image src={img01} alt="Initializing the Atlassian MCP server in Antigravity CLI" class="w-full rounded-xl border" style="border-color: var(--lc-border);" />
+  <figcaption class="mt-2 text-center font-mono text-xs" style="color: var(--lc-text-muted);">Step 1 — Initializing Atlassian MCP in the agent CLI. Click to enlarge.</figcaption>
+</figure>
+
+### 2. Selecting the Atlassian Site & Workspace
+During the OAuth authorization flow, choose the target Atlassian Cloud site/workspace that the `MCP CLI Proxy` will access for Jira and Confluence.
+
+<figure class="my-6">
+  <Image src={img02} alt="Selecting the Atlassian Cloud site and workspace during OAuth" class="w-full rounded-xl border" style="border-color: var(--lc-border);" />
+  <figcaption class="mt-2 text-center font-mono text-xs" style="color: var(--lc-text-muted);">Step 2 — Selecting the target Atlassian site & workspace. Click to enlarge.</figcaption>
+</figure>
+
+### 3. Reviewing and Approving MCP Permissions
+Review and grant the requested `Read`, `Write`, and `Search` scopes so the agent can inspect, create, comment on, and transition Jira issues.
+
+<figure class="my-6">
+  <Image src={img03} alt="Reviewing and approving Read, Write, and Search permissions for Atlassian MCP" class="w-full rounded-xl border" style="border-color: var(--lc-border);" />
+  <figcaption class="mt-2 text-center font-mono text-xs" style="color: var(--lc-text-muted);">Step 3 — Approving Atlassian MCP permissions. Click to enlarge.</figcaption>
+</figure>
+
+### 4. OAuth Authorization Confirmation
+Atlassian confirms that OAuth authorization succeeded and hands control back to the CLI session.
+
+<figure class="my-6">
+  <Image src={img04} alt="Atlassian OAuth authorization success confirmation page" class="w-full rounded-xl border" style="border-color: var(--lc-border);" />
+  <figcaption class="mt-2 text-center font-mono text-xs" style="color: var(--lc-text-muted);">Step 4 — Atlassian OAuth authorization confirmed. Click to enlarge.</figcaption>
+</figure>
+
+### 5. Atlassian MCP Tools Active in the Agent CLI
+After restarting the CLI session, the `atlassian` MCP server connects and exposes its Jira and Confluence tools (`createJiraIssue`, `addOrEditJiraIssueComment`, etc.).
+
+<figure class="my-6">
+  <Image src={img05} alt="Atlassian MCP tools connected and active inside Antigravity CLI" class="w-full rounded-xl border" style="border-color: var(--lc-border);" />
+  <figcaption class="mt-2 text-center font-mono text-xs" style="color: var(--lc-text-muted);">Step 5 — Atlassian MCP tools loaded in the agent CLI. Click to enlarge.</figcaption>
+</figure>
+
+### 6. Jira Task Automatically Created & Moved to "En curso"
+When proposing the OpenSpec change, the agent automatically creates task `KAN-4` (*FastAPI Hello World structured scaffold with uv*) on the Jira board and transitions it to **En curso** (*In Progress*).
+
+<figure class="my-6">
+  <Image src={img06} alt="Jira Kanban board showing KAN-4 created automatically and moved to In Progress" class="w-full rounded-xl border" style="border-color: var(--lc-border);" />
+  <figcaption class="mt-2 text-center font-mono text-xs" style="color: var(--lc-text-muted);">Step 6 — Jira board displaying KAN-4 automatically created and in progress. Click to enlarge.</figcaption>
+</figure>
+
+### 7. Jira Task Details
+Opening `KAN-4` reveals the full structured description, scope, API endpoints, and acceptance criteria populated automatically by the agent.
+
+<figure class="my-6">
+  <Image src={img07} alt="Detailed Jira view of KAN-4 with structured scope and acceptance criteria" class="w-full rounded-xl border" style="border-color: var(--lc-border);" />
+  <figcaption class="mt-2 text-center font-mono text-xs" style="color: var(--lc-text-muted);">Step 7 — Detailed Jira ticket view for KAN-4. Click to enlarge.</figcaption>
+</figure>
+
+### 8. Viewing the Proposal in OpenSpecUI
+OpenSpecUI renders the generated `proposal.md` for `kan-4-fastapi-hello-world` (4/4 planning artifacts complete) with a direct cross-link to `KAN-4`.
+
+<figure class="my-6">
+  <Image src={img08} alt="OpenSpecUI displaying the generated proposal.md linked to KAN-4" class="w-full rounded-xl border" style="border-color: var(--lc-border);" />
+  <figcaption class="mt-2 text-center font-mono text-xs" style="color: var(--lc-text-muted);">Step 8 — OpenSpecUI proposal view for kan-4-fastapi-hello-world. Click to enlarge.</figcaption>
+</figure>
+
+### 9. Viewing the Implementation Tasks in OpenSpecUI
+OpenSpecUI displays the `tasks.md` implementation checklist ready for `/openspec-apply-change`, including the final task to comment on Jira ticket `KAN-4` with the PR link and summary.
+
+<figure class="my-6">
+  <Image src={img09} alt="OpenSpecUI displaying the tasks.md checklist including the final Jira update task" class="w-full rounded-xl border" style="border-color: var(--lc-border);" />
+  <figcaption class="mt-2 text-center font-mono text-xs" style="color: var(--lc-text-muted);">Step 9 — OpenSpecUI tasks checklist ready for implementation. Click to enlarge.</figcaption>
+</figure>
